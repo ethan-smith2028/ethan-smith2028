@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    // Redirect back to desktop if someone opens the mobile URL on a wide screen
+    if (window.innerWidth > 900 && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      window.location.replace("player-profile.html");
+    }
+  </script>
+
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Ethan Smith | 2028 NCAA Goalie Recruit</title>
+  <link rel="icon" type="image/x-icon" href="https://i.postimg.cc/ZRtZB2Kb/ES-Final-2.png">
+
+  <!-- Fonts: Oswald for Athletic Headers, Inter for Clean Data -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --navy: #0f172a;
+      --navy-light: #1e293b;
+      --gold: #ea7511;
+      --gold-hover: #ca660f;
+      --bg-gray: #f1f5f9;
+      --text-dark: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --win: #16a34a;
+      --loss: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", sans-serif;
+      background: var(--bg-gray);
+      color: var(--text-dark);
+      line-height: 1.45;
+      padding-bottom: 72px; /* Space for sticky bottom action bar */
+    }
+
+    /* -------------------------
+       MOBILE STICKY HEADER
+    -------------------------- */
+    .mobile-header {
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 14px;
+      border-bottom: 3px solid var(--gold);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-tag {
+      font-family: "Oswald", sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .ncaa-pill {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* -------------------------
+       HORIZONTAL QUICK-JUMP PILLS
+    -------------------------- */
+    .quick-nav {
+      background: var(--navy-light);
+      display: flex;
+      overflow-x: auto;
+      gap: 8px;
+      padding: 10px 14px;
+      scrollbar-width: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .quick-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quick-nav a {
+      flex: 0 0 auto;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    .quick-nav a:active {
+      background: var(--gold);
+      color: var(--navy);
+    }
+
+    /* -------------------------
+       HERO SCOUTING CARD
+    -------------------------- */
+    .hero-mobile {
+      background: linear-gradient(160deg, var(--navy) 0%, var(--navy-light) 100%);
+      color: #fff;
+      padding: 20px 14px 24px 14px;
+    }
+
+    .hero-top-row {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .profile-picture img {
+      width: 96px;
+      height: 112px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 2px solid var(--gold);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+      flex-shrink: 0;
+    }
+
+    .hero-identity {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      background: rgba(234, 117, 17, 0.2);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .badge-white {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+    }
+
+    .hero-identity h1 {
+      font-family: "Oswald", sans-serif;
+      font-size: 30px;
+      margin: 0;
+      line-height: 1.05;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .hero-team {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    /* 2x3 Compact Vitals Grid */
+    .vitals-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .vital-box span {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+
+    .vital-box strong {
+      font-size: 13px;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* -------------------------
+       MAIN CONTAINER & CARDS
+    -------------------------- */
+    .mobile-container {
+      padding: 14px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: "Oswald", sans-serif;
+      font-size: 18px;
+      text-transform: uppercase;
+      margin: 0 0 12px 0;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--gold);
+      color: var(--navy);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* -------------------------
+       KEY STAT HERO TILES (GAA & SV%)
+    -------------------------- */
+    .stat-spotlight {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .spotlight-box {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .spotlight-box span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .spotlight-box strong {
+      font-family: "Oswald", sans-serif;
+      font-size: 28px;
+      color: var(--navy);
+      line-height: 1.1;
+    }
+
+    /* -------------------------
+       TABLES (MOBILE OPTIMIZED)
+    -------------------------- */
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      background: var(--navy);
+      color: #fff;
+      font-weight: 600;
+      padding: 8px 6px;
+      text-align: center;
+      text-transform: uppercase;
+      font-size: 11px;
+    }
+
+    td {
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .stat-highlight {
+      font-weight: 700;
+      color: var(--navy);
+      background: #fff7ed;
+    }
+
+    /* -------------------------
+       INFO LISTS (ACADEMICS & COACHES)
+    -------------------------- */
+    .info-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .info-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      gap: 10px;
+    }
+
+    .info-list li:last-child {
+      border-bottom: none;
+    }
+
+    .info-list span {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .info-list strong {
+      color: var(--navy);
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .tap-link {
+      color: var(--gold-hover);
+      text-decoration: none;
+      font-weight: 700;
+      display: inline-block;
+      margin-top: 2px;
+    }
+
+    /* -------------------------
+       VIDEO WRAPPER
+    -------------------------- */
+    .video-wrapper {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      border-radius: 8px;
+      background: #000;
+    }
+
+    .video-wrapper iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* -------------------------
+       LATEST START MATCHUP
+    -------------------------- */
+    .prev-game-card {
+      border-top: 4px solid var(--gold);
+    }
+
+    .matchup {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      margin: 10px 0 14px 0;
+      background: #f8fafc;
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    .team {
+      text-align: center;
+      width: 40%;
+    }
+
+    .team-logo {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+    }
+
+    .team-name {
+      font-size: 12px;
+      font-weight: 700;
+      margin: 4px 0 0 0;
+      color: var(--navy);
+    }
+
+    .versus {
+      font-family: "Oswald", sans-serif;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* -------------------------
+       MOBILE GAME LOG CARDS
+    -------------------------- */
+    .game-card-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+
+    .game-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .game-card-teams {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .mini-team {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-team img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+
+    .game-card-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 8px 4px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .game-card-metrics div span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .game-card-metrics div strong {
+      font-size: 13px;
+      color: var(--navy);
+    }
+
+    .game-card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-mobile {
+      flex: 1;
+      background: var(--gold);
+      color: #fff;
+      border: none;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .btn-mobile-outline {
+      flex: 1;
+      background: #fff;
+      color: var(--navy);
+      border: 1px solid var(--navy);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .game-stats-panel {
+      display: none;
+      background: #f8fafc;
+      border-left: 3px solid var(--gold);
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 4px;
+    }
+
+    .decision-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .decision-W { background: #dcfce7; color: var(--win); }
+    .decision-L { background: #fee2e2; color: var(--loss); }
+
+    /* -------------------------
+       STICKY BOTTOM ACTION BAR
+    -------------------------- */
+    .bottom-cta-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--navy);
+      border-top: 2px solid var(--gold);
+      padding: 10px 14px;
+      display: flex;
+      gap: 10px;
+      z-index: 200;
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .bottom-cta-bar a {
+      flex: 1;
+      text-align: center;
+      padding: 11px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+
+    .btn-call {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-email {
+      background: var(--gold);
+      color: #fff;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Google Tag Manager -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-CGT8KVV8YF"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-CGT8KVV8YF');
+  </script>
+
+  <!-- MOBILE TOP HEADER -->
+  <header class="mobile-header">
+    <div class="brand-tag">🏒 NCAA Goalie Prospect</div>
+    <div class="ncaa-pill">NCAA #2505619173</div>
+  </header>
+
+  <!-- QUICK JUMP NAV -->
+  <nav class="quick-nav">
+    <a href="#stats">Season Stats</a>
+    <a href="#latest">Latest Start</a>
+    <a href="#video">Highlight Reel</a>
+    <a href="#academics">Academics</a>
+    <a href="#coaches">Coaches</a>
+    <a href="#schedule">Showcases</a>
+    <a href="#gamelog">Game Log</a>
+  </nav>
+
+  <!-- MOBILE HERO SCOUTING CARD -->
+  <section class="hero-mobile">
+    <div class="hero-top-row">
+      <div class="profile-picture">
+        <img src="ethan.jpeg" alt="Ethan Smith Goalie">
+      </div>
+      <div class="hero-identity">
+        <div class="badge-row">
+          <span class="badge">Class of 2028</span>
+          <span class="badge badge-white">Uncommitted</span>
+          <span class="badge badge-white">🇺🇸 USA</span>
+        </div>
+        <h1>#73 Ethan Smith</h1>
+        <div class="hero-team">Goaltender &bull; The Linsly School / Wheeling Jr. Nailers U18</div>
+      </div>
+    </div>
+
+    <div class="vitals-grid">
+      <div class="vital-box">
+        <span>Ht / Wt</span>
+        <strong>5'10" / 186</strong>
+      </div>
+      <div class="vital-box">
+        <span>Catches</span>
+        <strong>Left</strong>
+      </div>
+      <div class="vital-box">
+        <span>DOB</span>
+        <strong>12/21/2009</strong>
+      </div>
+      <div class="vital-box">
+        <span>GPA</span>
+        <strong>3.75 / 4.0</strong>
+      </div>
+      <div class="vital-box">
+        <span>Hometown</span>
+        <strong>Gahanna, OH</strong>
+      </div>
+      <div class="vital-box">
+        <span>Cell</span>
+        <strong>971-732-0192</strong>
+      </div>
+    </div>
+  </section>
+
+  <main class="mobile-container">
+
+    <!-- 2026-27 SEASON STATS -->
+    <section id="stats" class="card">
+      <h2 class="section-title">2026-27 Season Stats</h2>
+
+      <div class="stat-spotlight">
+        <div class="spotlight-box">
+          <span>Season GAA</span>
+          <strong id="gaa">-</strong>
+        </div>
+        <div class="spotlight-box">
+          <span>Season SV%</span>
+          <strong id="sv%">-</strong>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>GP</th>
+              <th>W</th>
+              <th>L</th>
+              <th>SO</th>
+              <th>SA</th>
+              <th>GA</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td id="GamesPlayed-season">-</td>
+              <td id="wins-season">-</td>
+              <td id="loss-season">-</td>
+              <td id="shutouts-season">-</td>
+              <td id="sa-season">-</td>
+              <td id="ga-season">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="section-title" style="margin-top: 22px;">Career Totals (Youth / Prep / AAA)</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>GP</th>
+              <th>W</th>
+              <th>L</th>
+              <th>SO</th>
+              <th>GAA</th>
+              <th>SV%</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td id="GamesPlayed">-</td>
+              <td id="wins">-</td>
+              <td id="loss">-</td>
+              <td id="shutouts">-</td>
+              <td id="gaa1" class="stat-highlight">-</td>
+              <td id="sv%1" class="stat-highlight">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LATEST START -->
+    <section id="latest" class="card prev-game-card">
+      <h2 class="section-title">Latest Start</h2>
+      <div id="previousGameDetails">Loading latest game...</div>
+    </section>
+
+    <!-- HIGHLIGHT FILM -->
+    <section id="video" class="card">
+      <h2 class="section-title">2025-26 Highlight Reel</h2>
+      <div class="video-wrapper">
+        <!-- Replace YOUTUBE_VIDEO_ID with your actual highlight reel ID -->
+        <iframe src="https://www.youtube.com/embed/YOUTUBE_VIDEO_ID" title="Ethan Smith Goalie Highlights" allowfullscreen></iframe>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted); margin: 10px 0 0 0;">
+        Compilation of game highlights and key saves. Full game film available upon request.
+      </p>
+    </section>
+
+    <!-- ACADEMICS & PROFILE -->
+    <section id="academics" class="card">
+      <h2 class="section-title">Academics &amp; Profile</h2>
+      <ul class="info-list">
+        <li><span>High School</span> <strong>The Linsly School (WV)</strong></li>
+        <li><span>Graduation Year</span> <strong>2028</strong></li>
+        <li><span>Cumulative GPA</span> <strong>3.75 / 4.0</strong></li>
+        <li><span>SAT / ACT</span> <strong>Scheduled / Scheduled</strong></li>
+        <li><span>NCAA Eligibility ID</span> <strong>#2505619173</strong></li>
+        <li><span>Intended Major</span> <strong>Sports Marketing / Management</strong></li>
+        <li><span>Play Style</span> <strong>Hybrid / Athletic / Puck-Handler</strong></li>
+      </ul>
+    </section>
+
+    <!-- COACHING REFERENCES (TAP TO CALL / EMAIL) -->
+    <section id="coaches" class="card">
+      <h2 class="section-title">Coaching References</h2>
+      <ul class="info-list">
+        <li>
+          <span>Head Coach (Linsly)</span>
+          <strong>Kris Smith<br><a href="tel:3048301750" class="tap-link">304-830-1750</a></strong>
+        </li>
+        <li>
+          <span>Head Coach (Nailers)</span>
+          <strong>Randy Shah<br><a href="mailto:randy_shah@hotmail.com" class="tap-link">randy_shah@hotmail.com</a></strong>
+        </li>
+        <li>
+          <span>Private Goalie Coach</span>
+          <strong>Derek Gustafson<br><a href="tel:3607219765" class="tap-link">360-721-9765</a></strong>
+        </li>
+        <li>
+          <span>Player Email</span>
+          <strong><a href="mailto:etsmith2028@gmail.com" class="tap-link">etsmith2028@gmail.com</a></strong>
+        </li>
+        <li>
+          <span>Parent (Nicholas Smith)</span>
+          <strong><a href="tel:5035936025" class="tap-link">503-593-6025</a></strong>
+        </li>
+      </ul>
+    </section>
+
+    <!-- UPCOMING SHOWCASES -->
+    <section id="schedule" class="card">
+      <h2 class="section-title">Upcoming Showcases</h2>
+      <ul class="info-list">
+        <li>
+          <div>
+            <strong style="display:block; text-align:left; font-size:14px;">Big Bear - Fire Bolt</strong>
+            <span style="font-size:12px;">Ann Arbor, MI &bull; Wheeling Jr. Nailers U18</span>
+          </div>
+          <div style="text-align:right;">
+            <strong>Dec 4–6, 2026</strong>
+            <span style="display:block; font-size:11px; color:var(--gold-hover); font-weight:700;">Jersey #73</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- MOBILE GAME-BY-GAME LOG -->
+    <section id="gamelog" class="card">
+      <h2 class="section-title">2026-27 Game Log</h2>
+      <div id="mobile-game-log-list"></div>
+    </section>
+
+  </main>
+
+  <!-- STICKY BOTTOM RECRUITING BAR -->
+  <div class="bottom-cta-bar">
+    <a href="tel:9717320192" class="btn-call">📞 Call Ethan</a>
+    <a href="mailto:etsmith2028@gmail.com?subject=NCAA%20Recruiting%20Inquiry%20-%20Ethan%20Smith" class="btn-email">✉️ Request Film / Email</a>
+  </div>
+
+  <!-- EMAILJS -->
+  <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+  <script>
+    (function(){
+      emailjs.init("hYbb_OOgMoLQEqodi");
+    })();
+  </script>
+
+  <!-- FIREBASE & STATS ENGINE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDytzq8LrMWFsMw11nfu9xMjFxQTsepzUo",
+      authDomain: "player-profile-5b21d.firebaseapp.com",
+      projectId: "player-profile-5b21d",
+      storageBucket: "player-profile-5b21d.firebasestorage.app",
+      messagingSenderId: "881775282685",
+      appId: "1:881775282685:web:2a1065ac9bef6414f17194",
+      measurementId: "G-CVGPVES9DP"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const formatDate = (isoDate) => {
+      const date = new Date(isoDate);
+      return date.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      });
+    };
+
+    document.addEventListener("DOMContentLoaded", async function () {
+
+      const calculateSavePercentage = (shotsAgainst, goalsAgainst) => {
+        return shotsAgainst > 0
+          ? ((shotsAgainst - goalsAgainst) / shotsAgainst).toFixed(3)
+          : ".000";
+      };
+
+      const calculateGAA = (goalsAgainst, minutesPlayed, gamesPlayed) => {
+        if (minutesPlayed && minutesPlayed > 0) {
+          return ((goalsAgainst * 60) / minutesPlayed).toFixed(2);
+        }
+        return gamesPlayed > 0 ? (goalsAgainst / gamesPlayed).toFixed(2) : "0.00";
+      };
+
+      const updateStats = (seasonStats, careerStats) => {
+        // Career
+        document.getElementById('GamesPlayed').innerText = careerStats.gamesPlayed;
+        document.getElementById('wins').innerText = careerStats.wins;
+        document.getElementById('loss').innerText = careerStats.losses;
+        document.getElementById('shutouts').innerText = careerStats.shutouts;
+        document.getElementById('gaa1').innerText = calculateGAA(careerStats.goalsAgainst, careerStats.minutesPlayed, careerStats.gamesPlayed);
+        document.getElementById('sv%1').innerText = calculateSavePercentage(careerStats.shotsAgainst, careerStats.goalsAgainst);
+
+        // Season
+        document.getElementById('GamesPlayed-season').innerText = seasonStats.gamesPlayed;
+        document.getElementById('wins-season').innerText = seasonStats.wins;
+        document.getElementById('loss-season').innerText = seasonStats.losses;
+        document.getElementById('shutouts-season').innerText = seasonStats.shutouts;
+        document.getElementById('sa-season').innerText = seasonStats.shotsAgainst;
+        document.getElementById('ga-season').innerText = seasonStats.goalsAgainst;
+        document.getElementById('gaa').innerText = calculateGAA(seasonStats.goalsAgainst, seasonStats.minutesPlayed, seasonStats.gamesPlayed);
+        document.getElementById('sv%').innerText = calculateSavePercentage(seasonStats.shotsAgainst, seasonStats.goalsAgainst);
+      };
+
+      const baseCareerStats = {
+        gamesPlayed: 148,
+        wins: 74,
+        losses: 72,
+        shutouts: 5,
+        shotsAgainst: 5172,
+        goalsAgainst: 400,
+        minutesPlayed: 0
+      };
+
+      async function loadGameLog() {
+        try {
+          const querySnapshot = await getDocs(collection(db, "games"));
+          const games = [];
+
+          querySnapshot.forEach((doc) => games.push(doc.data()));
+          games.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+          const logContainer = document.getElementById('mobile-game-log-list');
+          const previousGameContainer = document.getElementById('previousGameDetails');
+
+          let seasonStats = { gamesPlayed: 0, wins: 0, losses: 0, shutouts: 0, shotsAgainst: 0, goalsAgainst: 0, minutesPlayed: 0 };
+          let careerStats = { ...baseCareerStats };
+
+          // ====== Latest Start Card ======
+          const latestGame = games[0];
+          if (latestGame) {
+            previousGameContainer.innerHTML = `
+              <div class="matchup">
+                <div class="team">
+                  <img src="${latestGame.awayTeam.logo}" alt="${latestGame.awayTeam.name}" class="team-logo">
+                  <p class="team-name">${latestGame.awayTeam.name}</p>
+                </div>
+                <div class="versus">VS</div>
+                <div class="team">
+                  <img src="${latestGame.homeTeam.logo}" alt="${latestGame.homeTeam.name}" class="team-logo">
+                  <p class="team-name">${latestGame.homeTeam.name}</p>
+                </div>
+              </div>
+              <ul class="info-list">
+                <li><span>Date</span> <strong>${formatDate(latestGame.date)}</strong></li>
+                <li><span>Decision</span> <strong><span class="decision-badge decision-${latestGame.decision}">${latestGame.decision}</span></strong></li>
+                <li><span>Shots / Goals Against</span> <strong>${latestGame.shotsAgainst} SA / ${latestGame.goalsAgainst} GA</strong></li>
+                <li><span>Save Percentage</span> <strong>${calculateSavePercentage(latestGame.shotsAgainst, latestGame.goalsAgainst)}</strong></li>
+                <li><span>Minutes Played</span> <strong>${latestGame.minutesPlayed}</strong></li>
+              </ul>
+            `;
+          } else {
+            previousGameContainer.innerHTML = `<p style="color:#64748b; font-size:13px;">No games logged yet for the 2026-27 season.</p>`;
+          }
+
+          // ====== Mobile Game Cards ======
+          games.forEach((game) => {
+            const savePercentage = calculateSavePercentage(game.shotsAgainst, game.goalsAgainst);
+            const card = document.createElement('div');
+            card.className = 'game-card-item';
+
+            card.innerHTML = `
+              <div class="game-card-top">
+                <span>${formatDate(game.date)}</span>
+                <span class="decision-badge decision-${game.decision}">${game.decision}</span>
+              </div>
+
+              <div class="game-card-teams">
+                <div class="mini-team">
+                  <img src="${game.awayTeam.logo}" alt="${game.awayTeam.name}">
+                  <span>${game.awayTeam.name}</span>
+                </div>
+                <span style="color:#94a3b8; font-size:11px;">@</span>
+                <div class="mini-team">
+                  <span>${game.homeTeam.name}</span>
+                  <img src="${game.homeTeam.logo}" alt="${game.homeTeam.name}">
+                </div>
+              </div>
+
+              <div class="game-card-metrics">
+                <div><span>SA</span><strong>${game.shotsAgainst}</strong></div>
+                <div><span>GA</span><strong>${game.goalsAgainst}</strong></div>
+                <div><span>SV%</span><strong>${savePercentage}</strong></div>
+                <div><span>TOI</span><strong>${game.minutesPlayed}</strong></div>
+              </div>
+
+              <div class="game-card-actions">
+                <button class="btn-mobile download-btn" data-game='${JSON.stringify(game)}'>Download Sheet</button>
+                <button class="btn-mobile-outline game-stats-toggle">Period Breakdown</button>
+              </div>
+
+              <div class="game-stats-panel">
+                <strong style="font-size:11px; text-transform:uppercase; color:var(--navy);">Scoring by Period</strong>
+                <table style="margin-top:6px;">
+                  <tr>
+                    <th>Per</th>
+                    <th>${game.awayTeam.name}</th>
+                    <th>${game.homeTeam.name}</th>
+                  </tr>
+                  <tr>
+                    <td>1st</td>
+                    <td>${game.scoring?.period1?.away ?? 0}</td>
+                    <td>${game.scoring?.period1?.home ?? 0}</td>
+                  </tr>
+                  <tr>
+                    <td>2nd</td>
+                    <td>${game.scoring?.period2?.away ?? 0}</td>
+                    <td>${game.scoring?.period2?.home ?? 0}</td>
+                  </tr>
+                  <tr>
+                    <td>3rd</td>
+                    <td>${game.scoring?.period3?.away ?? 0}</td>
+                    <td>${game.scoring?.period3?.home ?? 0}</td>
+                  </tr>
+                </table>
+              </div>
+            `;
+
+            logContainer.appendChild(card);
+
+            seasonStats.gamesPlayed++;
+            if (game.decision === "W") seasonStats.wins++;
+            if (game.decision === "L") seasonStats.losses++;
+            if (Number(game.goalsAgainst) === 0 && Number(game.minutesPlayed) >= 45) seasonStats.shutouts++;
+            seasonStats.shotsAgainst += Number(game.shotsAgainst) || 0;
+            seasonStats.goalsAgainst += Number(game.goalsAgainst) || 0;
+            seasonStats.minutesPlayed += Number(game.minutesPlayed) || 0;
+          });
+
+          // ====== Expand/Collapse Game Stats ======
+          setTimeout(() => {
+            document.querySelectorAll(".game-stats-toggle").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const panel = btn.parentElement.nextElementSibling;
+                panel.style.display = panel.style.display === "block" ? "none" : "block";
+              });
+            });
+          }, 200);
+
+          // ====== Recalculate Career ======
+          careerStats.gamesPlayed = baseCareerStats.gamesPlayed + seasonStats.gamesPlayed;
+          careerStats.wins = baseCareerStats.wins + seasonStats.wins;
+          careerStats.losses = baseCareerStats.losses + seasonStats.losses;
+          careerStats.shutouts = baseCareerStats.shutouts + seasonStats.shutouts;
+          careerStats.shotsAgainst = baseCareerStats.shotsAgainst + seasonStats.shotsAgainst;
+          careerStats.goalsAgainst = baseCareerStats.goalsAgainst + seasonStats.goalsAgainst;
+
+          updateStats(seasonStats, careerStats);
+
+          // ====== Download Scoresheet ======
+          setTimeout(() => {
+            document.querySelectorAll(".download-btn").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const game = JSON.parse(btn.dataset.game);
+                const text =
+`NCAA PROSPECT GOALIE PERFORMANCE SHEET
+======================================
+Player: Ethan Smith (#73) | Class of 2028
+Team:   The Linsly School / Wheeling Jr. Nailers U18
+Date:   ${formatDate(game.date)}
+
+Matchup: ${game.awayTeam.name} @ ${game.homeTeam.name}
+Decision: ${game.decision}
+--------------------------------------
+Shots Against:      ${game.shotsAgainst}
+Goals Against:      ${game.goalsAgainst}
+Save Percentage:    ${calculateSavePercentage(game.shotsAgainst, game.goalsAgainst)}
+Minutes Played:     ${game.minutesPlayed}
+--------------------------------------
+Scoring by Period:
+1st: ${game.scoring?.period1?.away ?? 0} - ${game.scoring?.period1?.home ?? 0}
+2nd: ${game.scoring?.period2?.away ?? 0} - ${game.scoring?.period2?.home ?? 0}
+3rd: ${game.scoring?.period3?.away ?? 0} - ${game.scoring?.period3?.home ?? 0}
+--------------------------------------
+Scout Notes:
+______________________________________
+______________________________________
+`;
+                const blob = new Blob([text], { type: "text/plain" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `EthanSmith_Scoresheet_${game.date}.txt`;
+                a.click();
+                URL.revokeObjectURL(url);
+              });
+            });
+          }, 300);
+
+        } catch (error) {
+          console.error("Error loading games:", error);
+        }
+      }
+
+      loadGameLog();
+    });
+
+    function getTrafficSource() {
+      const ref = document.referrer.toLowerCase();
+      if (!ref) return "Direct";
+      if (ref.includes("google") || ref.includes("bing") || ref.includes("duckduckgo")) return "Organic Search";
+      if (ref.includes("twitter") || ref.includes("x.com") || ref.includes("facebook") || ref.includes("instagram") || ref.includes("tiktok") || ref.includes("linkedin")) return "Social";
+      return "Referral";
+    }
+
+    async function sendPageViewEmail() {
+      if (localStorage.getItem("page_view_sent")) return;
+      try {
+        const geoRes = await fetch("https://ipapi.co/json/");
+        const geo = await geoRes.json();
+        const data = {
+          page: window.location.href,
+          country: geo.country_name || "Unknown",
+          city: geo.city || "Unknown",
+          time: new Date().toLocaleString(),
+          source: getTrafficSource(),
+          referrer: document.referrer || "None",
+          user_agent: navigator.userAgent
+        };
+        emailjs.send("service_6ahizcg", "template_1hcq7qq", data)
+          .then(() => localStorage.setItem("page_view_sent", "true"))
+          .catch(err => console.error("EmailJS error:", err));
+      } catch (err) {
+        console.error("Geo lookup failed", err);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", sendPageViewEmail);
+  </script>
+
+</body>
+</html>
