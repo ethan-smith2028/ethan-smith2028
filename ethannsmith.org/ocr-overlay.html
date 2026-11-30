@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scorebug Vision OCR — Automated Broadcast Scoreboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tesseract.js v5 for client-side OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            control: {
+              bg: '#0b0f17',
+              panel: '#111827',
+              card: '#1a2234',
+              border: '#28334a',
+              accent: '#3b82f6',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar for dark broadcast control room aesthetic */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #28334a;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4b6b;
+    }
+
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      background: #28334a;
+      height: 6px;
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #3b82f6;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+    }
+
+    /* Clean Overlay Mode (for OBS Window/Browser Capture) */
+    body.obs-overlay-mode {
+      background: #00ff00 !important; /* Chroma key green background or transparent */
+      overflow: hidden;
+    }
+    body.obs-overlay-mode #mainWorkspace,
+    body.obs-overlay-mode #topHeader,
+    body.obs-overlay-mode #scorebugControlsBar {
+      display: none !important;
+    }
+    body.obs-overlay-mode #liveScorebugSection {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+    }
+    body.obs-overlay-mode #exitObsBtn {
+      display: flex !important;
+    }
+  </style>
+</head>
+<body class="bg-control-bg text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-500 selection:text-white">
+
+  <!-- Exit OBS Overlay Floating Button (Only visible in Clean Overlay Mode) -->
+  <button id="exitObsBtn" onclick="toggleObsOverlayMode(false)" class="hidden fixed top-4 right-4 z-[10000] bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-lg border border-slate-700 shadow-xl items-center gap-2 backdrop-blur-md transition">
+    <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    Exit Overlay Mode (ESC)
+  </button>
+
+  <!-- Toast Notification Banner (Replaces alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Control Room Header -->
+  <header id="topHeader" class="bg-control-panel border-b border-control-border px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30 shadow-lg">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/20">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">SCOREBUG VISION <span class="text-blue-400 font-mono text-xs px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/30">OCR</span></h1>
+        </div>
+        <p class="text-xs text-slate-400 hidden sm:block">Optical Scoreboard Capture & Automated Broadcast Bug</p>
+      </div>
+    </div>
+
+    <!-- Live Status Indicators -->
+    <div class="flex items-center gap-3 sm:gap-5">
+      <!-- Camera Status -->
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-control-card border border-control-border">
+        <span id="camStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+        <span class="text-xs font-medium text-slate-300">CAM:</span>
+        <span id="camStatusText" class="text-xs font-mono font-bold text-slate-400">OFFLINE</span>
+      </div>
+
+      <!-- OCR Engine Status -->
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-control-card border border-control-border">
+        <span id="ocrStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+        <span class="text-xs font-medium text-slate-300">OCR:</span>
+        <span id="ocrStatusText" class="text-xs font-mono font-bold text-slate-400">IDLE</span>
+      </div>
+
+      <!-- FPS / Latency Readout -->
+      <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-control-card border border-control-border">
+        <span class="text-xs font-medium text-slate-400">SCAN TIME:</span>
+        <span id="ocrLatencyText" class="text-xs font-mono font-bold text-emerald-400">-- ms</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Broadcast Scorebug Preview Bar -->
+  <section id="liveScorebugSection" class="bg-gradient-to-b from-slate-900 to-control-bg border-b border-control-border px-4 lg:px-6 py-4">
+    <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row items-center justify-between gap-4">
+      
+      <!-- Broadcast Scorebug Graphic -->
+      <div class="flex items-center justify-center w-full lg:w-auto overflow-x-auto py-1">
+        <div id="broadcastScorebug" class="inline-flex items-stretch rounded-xl overflow-hidden shadow-2xl border border-slate-700/80 bg-slate-950 select-none">
+          
+          <!-- Network / League Bug Tag -->
+          <div class="bg-gradient-to-b from-blue-600 to-blue-800 px-3 py-2 flex flex-col items-center justify-center border-r border-blue-400/30">
+            <span class="text-[10px] font-extrabold tracking-widest uppercase text-blue-100">LIVE</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse mt-0.5"></span>
+          </div>
+
+          <!-- Away Team Block -->
+          <div class="flex items-center bg-slate-900 border-r border-slate-800">
+            <div class="w-2 h-full bg-rose-500" id="bugAwayColor"></div>
+            <div class="px-3.5 py-2 flex items-center gap-3">
+              <input id="bugAwayName" type="text" value="AWAY" maxlength="8" aria-label="Away Team Name"
+                class="bg-transparent text-sm sm:text-base font-extrabold tracking-wider uppercase text-white w-16 sm:w-20 focus:outline-none focus:bg-slate-800 rounded px-1" />
+              <span id="bugAwayScore" class="font-mono text-2xl sm:text-3xl font-extrabold text-white tabular-nums min-w-[2.5rem] text-right">0</span>
+            </div>
+          </div>
+
+          <!-- Home Team Block -->
+          <div class="flex items-center bg-slate-900 border-r border-slate-700">
+            <div class="w-2 h-full bg-blue-500" id="bugHomeColor"></div>
+            <div class="px-3.5 py-2 flex items-center gap-3">
+              <input id="bugHomeName" type="text" value="HOME" maxlength="8" aria-label="Home Team Name"
+                class="bg-transparent text-sm sm:text-base font-extrabold tracking-wider uppercase text-white w-16 sm:w-20 focus:outline-none focus:bg-slate-800 rounded px-1" />
+              <span id="bugHomeScore" class="font-mono text-2xl sm:text-3xl font-extrabold text-white tabular-nums min-w-[2.5rem] text-right">0</span>
+            </div>
+          </div>
+
+          <!-- Period / Quarter & Game Clock -->
+          <div class="flex items-center bg-slate-950 px-4 py-2 gap-3">
+            <div class="flex flex-col items-center justify-center px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700">
+              <span class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">PRD</span>
+              <span id="bugPeriod" class="font-mono text-xs sm:text-sm font-bold text-amber-400">1</span>
+            </div>
+            <div class="flex flex-col items-end">
+              <span id="bugClock" class="font-mono text-xl sm:text-2xl font-extrabold text-emerald-400 tracking-tight tabular-nums">12:00</span>
+            </div>
+            <!-- Optional Shot Clock / Secondary Stat -->
+            <div id="bugShotClockWrap" class="hidden sm:flex flex-col items-center justify-center pl-3 border-l border-slate-800">
+              <span class="text-[9px] uppercase tracking-widest text-slate-500 font-bold">SHOT</span>
+              <span id="bugShotClock" class="font-mono text-sm font-bold text-rose-400 tabular-nums">--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scorebug Output & Overlay Actions -->
+      <div id="scorebugControlsBar" class="flex flex-wrap items-center justify-center gap-2.5">
+        <button onclick="copyScorebugJson()" class="px-3 py-2 rounded-lg bg-control-card hover:bg-slate-800 text-slate-200 border border-control-border text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+          <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          Copy Live JSON
+        </button>
+
+        <button onclick="toggleObsOverlayMode(true)" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-md shadow-emerald-600/20">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+          Clean OBS Overlay Mode
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace Grid -->
+  <main id="mainWorkspace" class="flex-1 max-w-[1600px] w-full mx-auto p-4 lg:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6">
+    
+    <!-- LEFT / CENTER COLUMN (7 cols on xl): Camera Controls & Interactive Video Canvas -->
+    <div class="xl:col-span-7 flex flex-col gap-4">
+      
+      <!-- Camera & OCR Toolbar -->
+      <div class="bg-control-panel border border-control-border rounded-xl p-4 flex flex-col gap-3 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- Device Selector -->
+          <div class="flex-1 min-w-[220px] flex items-center gap-2">
+            <select id="cameraSelect" aria-label="Select Camera Input" class="w-full bg-control-card border border-control-border text-slate-100 text-xs sm:text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:border-blue-500">
+              <option value="">-- Click "Refresh Cameras" or Start Feed --</option>
+            </select>
+            <button onclick="enumerateCameras(true)" title="Refresh Camera List" class="p-2.5 rounded-lg bg-control-card hover:bg-slate-800 border border-control-border text-slate-300 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+          </div>
+
+          <!-- Start/Stop Camera & Demo Simulator -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="toggleCameraBtn" onclick="toggleCamera()" class="px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition shadow-md shadow-blue-600/20">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>Start Camera</span>
+            </button>
+
+            <button id="demoScoreboardBtn" onclick="toggleDemoMode()" title="Simulate a virtual LED scoreboard if you don't have a physical scoreboard handy" class="px-3 py-2.5 rounded-lg bg-control-card hover:bg-slate-800 border border-control-border text-amber-400 text-xs font-semibold flex items-center gap-1.5 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+              <span>Test Scoreboard Feed</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Secondary Action Bar: OCR Loop Controls & Box Management -->
+        <div class="pt-3 border-t border-control-border flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="toggleOcrBtn" onclick="toggleOcrLoop()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition shadow-md shadow-emerald-600/20">
+              <span id="ocrBtnIcon">▶</span>
+              <span id="ocrBtnLabel">Start OCR</span>
+            </button>
+
+            <div class="flex items-center gap-1.5 bg-control-card border border-control-border rounded-lg px-2.5 py-1.5">
+              <label for="pollIntervalSelect" class="text-xs text-slate-400 font-medium">Interval:</label>
+              <select id="pollIntervalSelect" onchange="updatePollInterval()" class="bg-transparent text-xs font-mono font-bold text-slate-100 focus:outline-none">
+                <option value="400">400 ms</option>
+                <option value="750" selected>750 ms</option>
+                <option value="1000">1000 ms</option>
+                <option value="1500">1500 ms</option>
+                <option value="2500">2500 ms</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400 hidden sm:inline">Click & drag on video to draw box</span>
+            <button onclick="clearAllBoxes()" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold transition">
+              Clear All Boxes
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Video Viewport & Interactive Overlay Canvas -->
+      <div class="bg-control-panel border border-control-border rounded-xl p-3 shadow-lg flex flex-col gap-2">
+        <div id="videoStage" class="relative w-full aspect-video bg-slate-950 rounded-lg overflow-hidden border border-slate-800 flex items-center justify-center select-none">
+          
+          <!-- Placeholder Empty State -->
+          <div id="videoPlaceholder" class="flex flex-col items-center justify-center text-center p-6 max-w-md">
+            <div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-3 text-slate-500">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-200">No Active Video Feed</h3>
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+              Select your camera above and click <span class="text-blue-400 font-semibold">Start Camera</span>, or launch the <span class="text-amber-400 font-semibold">Test Scoreboard Feed</span> to draw OCR boxes immediately.
+            </p>
+          </div>
+
+          <!-- Live Camera Video Element -->
+          <video id="cameraVideo" autoplay playsinline muted class="hidden w-full h-full object-contain pointer-events-none"></video>
+
+          <!-- Virtual Demo Scoreboard Canvas (Hidden unless Test Scoreboard Feed is active) -->
+          <canvas id="demoVideoCanvas" width="1280" height="720" class="hidden w-full h-full object-contain pointer-events-none"></canvas>
+
+          <!-- Interactive Drawing & Bounding Box Overlay Canvas -->
+          <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full cursor-crosshair touch-none"></canvas>
+        </div>
+
+        <!-- Helper Tip Bar -->
+        <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-400 px-1 gap-2">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-blue-500"></span>
+            <span>Tip: Draw tight boxes around each number group (e.g., Home Score, Away Score, Clock).</span>
+          </div>
+          <span id="resolutionBadge" class="font-mono text-slate-500">0 × 0</span>
+        </div>
+      </div>
+
+      <!-- Global Image Preprocessing Controls -->
+      <div class="bg-control-panel border border-control-border rounded-xl p-4 shadow-md">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">OCR Image Preprocessing Pipeline</h2>
+          </div>
+          <button onclick="resetPreprocessing()" class="text-xs text-blue-400 hover:text-blue-300 font-medium">Reset Defaults</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Grayscale & Invert Toggles -->
+          <div class="bg-control-card border border-control-border rounded-lg p-3 flex flex-col justify-between gap-2.5">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-xs font-medium text-slate-300">Grayscale</span>
+              <input id="prepGrayscale" type="checkbox" checked onchange="saveAndRefreshPreviews()" class="w-4 h-4 rounded accent-blue-600" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer" title="Recommended for glowing LED digits on dark backgrounds">
+              <span class="text-xs font-medium text-slate-300">Invert (LED Mode)</span>
+              <input id="prepInvert" type="checkbox" checked onchange="saveAndRefreshPreviews()" class="w-4 h-4 rounded accent-blue-600" />
+            </label>
+          </div>
+
+          <!-- High-Contrast Threshold Toggle & Slider -->
+          <div class="bg-control-card border border-control-border rounded-lg p-3 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="prepThresholdEnable" type="checkbox" checked onchange="saveAndRefreshPreviews()" class="w-3.5 h-3.5 rounded accent-blue-600" />
+                <span class="text-xs font-medium text-slate-300">Threshold</span>
+              </label>
+              <span id="prepThresholdVal" class="text-xs font-mono font-bold text-blue-400">140</span>
+            </div>
+            <input id="prepThreshold" type="range" min="30" max="235" value="140" oninput="document.getElementById('prepThresholdVal').textContent = this.value; saveAndRefreshPreviews()" class="w-full" />
+          </div>
+
+          <!-- Upscale Factor -->
+          <div class="bg-control-card border border-control-border rounded-lg p-3 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-300">Upscale Factor</span>
+              <span id="prepScaleVal" class="text-xs font-mono font-bold text-emerald-400">2.5x</span>
+            </div>
+            <input id="prepScale" type="range" min="1" max="4" step="0.5" value="2.5" oninput="document.getElementById('prepScaleVal').textContent = this.value + 'x'; saveAndRefreshPreviews()" class="w-full" />
+          </div>
+
+          <!-- Digit Whitelist Filter -->
+          <div class="bg-control-card border border-control-border rounded-lg p-3 flex flex-col justify-between gap-1.5">
+            <label for="charWhitelistInput" class="text-xs font-medium text-slate-300">Allowed Characters</label>
+            <input id="charWhitelistInput" type="text" value="0123456789:.-" onchange="updateWorkerWhitelist()" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs font-mono text-amber-300 focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN (5 cols on xl): Drawn Regions List, Crop Thumbnails & JSON Output -->
+    <div class="xl:col-span-5 flex flex-col gap-4">
+      
+      <!-- Regions of Interest (ROI) List -->
+      <div class="bg-control-panel border border-control-border rounded-xl p-4 shadow-md flex flex-col gap-3 flex-1">
+        <div class="flex items-center justify-between border-b border-control-border pb-3">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>OCR Capture Regions</span>
+              <span id="boxCountBadge" class="px-2 py-0.5 text-xs font-mono rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">0</span>
+            </h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Assign each box to a Scorebug field & verify preprocessed crop</p>
+          </div>
+        </div>
+
+        <!-- Empty Regions State -->
+        <div id="emptyBoxesState" class="py-10 px-4 text-center border border-dashed border-slate-700 rounded-xl bg-control-card/40">
+          <p class="text-xs font-semibold text-slate-300">No bounding boxes drawn yet</p>
+          <p class="text-[11px] text-slate-400 mt-1">Click and drag anywhere over the video feed on the left to create your first scoreboard OCR zone.</p>
+        </div>
+
+        <!-- Dynamic Cards Container -->
+        <div id="boxesListContainer" class="flex flex-col gap-3 max-h-[540px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Live JSON / Broadcast Telemetry Readout -->
+      <div class="bg-control-panel border border-control-border rounded-xl p-4 shadow-md">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Live Scorebug Data Payload (JSON)
+          </span>
+          <span class="text-[10px] font-mono text-slate-500">AUTO-UPDATING</span>
+        </div>
+        <pre id="jsonOutputPreview" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-emerald-400 overflow-x-auto leading-relaxed"></pre>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Hidden offscreen processing canvas for cropping & thresholding -->
+  <canvas id="offscreenCropCanvas" class="hidden"></canvas>
+
+  <script>
+    /**
+     * ============================================================================
+     * SCOREBUG VISION OCR — APPLICATION STATE & CORE ENGINE
+     * ============================================================================
+     */
+
+    const BOX_COLORS = [
+      '#3b82f6', // Blue
+      '#f43f5e', // Rose
+      '#10b981', // Emerald
+      '#f59e0b', // Amber
+      '#a855f7', // Purple
+      '#06b6d4', // Cyan
+      '#ec4899', // Pink
+      '#84cc16'  // Lime
+    ];
+
+    const FIELD_MAPPINGS = [
+      { value: 'awayScore', label: 'Away Score' },
+      { value: 'homeScore', label: 'Home Score' },
+      { value: 'clock', label: 'Game Clock' },
+      { value: 'period', label: 'Period / Quarter' },
+      { value: 'shotClock', label: 'Shot Clock' },
+      { value: 'custom', label: 'Custom / Unmapped' }
+    ];
+
+    // Core application state
+    const state = {
+      stream: null,
+      isCameraActive: false,
+      isDemoMode: false,
+      demoAnimFrame: null,
+      demoStartTime: Date.now(),
+
+      // OCR Engine state
+      worker: null,
+      isWorkerReady: false,
+      isOcrRunning: false,
+      isProcessingFrame: false,
+      pollIntervalMs: 750,
+      ocrTimerId: null,
+
+      // Bounding boxes (normalized coordinates 0.0 -> 1.0 relative to source video)
+      boxes: [],
+      nextColorIndex: 0,
+
+      // Interactive drawing state
+      isDrawing: false,
+      drawStart: { x: 0, y: 0 },
+      drawCurrent: { x: 0, y: 0 },
+
+      // Live recognized scorebug values
+      scorebugData: {
+        awayTeam: 'AWAY',
+        homeTeam: 'HOME',
+        awayScore: '0',
+        homeScore: '0',
+        period: '1',
+        clock: '12:00',
+        shotClock: '',
+        customFields: {},
+        updatedAt: new Date().toISOString()
+      }
+    };
+
+    // DOM Element references
+    const videoEl = document.getElementById('cameraVideo');
+    const demoCanvasEl = document.getElementById('demoVideoCanvas');
+    const overlayCanvas = document.getElementById('overlayCanvas');
+    const overlayCtx = overlayCanvas.getContext('2d');
+    const offscreenCanvas = document.getElementById('offscreenCropCanvas');
+    const offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+
+    /**
+     * ============================================================================
+     * INITIALIZATION & TESSERACT WORKER SETUP
+     * ============================================================================
+     */
+    window.addEventListener('DOMContentLoaded', async () => {
+      setupCanvasEvents();
+      setupKeyboardShortcuts();
+      renderOverlayCanvas();
+      updateScorebugUI();
+
+      // Sync team name inputs to scorebug state
+      document.getElementById('bugAwayName').addEventListener('input', (e) => {
+        state.scorebugData.awayTeam = e.target.value || 'AWAY';
+        updateJsonPreview();
+      });
+      document.getElementById('bugHomeName').addEventListener('input', (e) => {
+        state.scorebugData.homeTeam = e.target.value || 'HOME';
+        updateJsonPreview();
+      });
+
+      // Attempt initial camera enumeration (labels appear once permission is granted)
+      await enumerateCameras(false);
+
+      // Initialize Tesseract.js Worker
+      await initTesseractWorker();
+    });
+
+    async function initTesseractWorker() {
+      try {
+        setOcrStatus('LOADING...', 'amber');
+        const worker = await Tesseract.createWorker('eng', 1, {
+          // Suppress verbose console logs unless needed
+          logger: () => {}
+        });
+
+        const whitelist = document.getElementById('charWhitelistInput').value || '0123456789:.-';
+        await worker.setParameters({
+          tessedit_char_whitelist: whitelist,
+          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE, // Best for single scoreboard number/clock blocks
+        });
+
+        state.worker = worker;
+        state.isWorkerReady = true;
+        setOcrStatus('READY', 'slate');
+        showToast('Tesseract OCR Engine initialized and tuned for digits.', 'success');
+      } catch (err) {
+        console.error('Tesseract init error:', err);
+        setOcrStatus('ERROR', 'rose');
+        showToast('Failed to load Tesseract OCR engine. Check your internet connection.', 'error');
+      }
+    }
+
+    async function updateWorkerWhitelist() {
+      if (!state.worker || !state.isWorkerReady) return;
+      const whitelist = document.getElementById('charWhitelistInput').value;
+      try {
+        await state.worker.setParameters({
+          tessedit_char_whitelist: whitelist
+        });
+        showToast(`Updated OCR character whitelist: "${whitelist}"`, 'info');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * CAMERA SELECTION & VIDEO FEED MANAGEMENT
+     * ============================================================================
+     */
+    async function enumerateCameras(requestPermissionFirst = false) {
+      const selectEl = document.getElementById('cameraSelect');
+      try {
+        if (requestPermissionFirst && !state.stream) {
+          // Briefly request permission so device labels become readable
+          const tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          tempStream.getTracks().forEach(t => t.stop());
+        }
+
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoInputs = devices.filter(d => d.kind === 'videoinput');
+
+        const currentVal = selectEl.value;
+        selectEl.innerHTML = '';
+
+        if (videoInputs.length === 0) {
+          selectEl.innerHTML = '<option value="">No cameras detected</option>';
+          return;
+        }
+
+        videoInputs.forEach((device, idx) => {
+          const opt = document.createElement('option');
+          opt.value = device.deviceId;
+          opt.textContent = device.label || `Camera ${idx + 1} (${device.deviceId.slice(0, 6)}...)`;
+          selectEl.appendChild(opt);
+        });
+
+        if (currentVal && [...selectEl.options].some(o => o.value === currentVal)) {
+          selectEl.value = currentVal;
+        }
+      } catch (err) {
+        console.warn('Camera enumeration notice:', err);
+        showToast('Could not list camera names until camera permission is granted.', 'info');
+      }
+    }
+
+    async function toggleCamera() {
+      if (state.isCameraActive) {
+        stopCamera();
+      } else {
+        await startCamera();
+      }
+    }
+
+    async function startCamera() {
+      // Stop virtual demo feed if running
+      if (state.isDemoMode) {
+        stopDemoMode();
+      }
+
+      const selectEl = document.getElementById('cameraSelect');
+      const selectedDeviceId = selectEl.value;
+
+      const constraints = {
+        audio: false,
+        video: selectedDeviceId
+          ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+          : { width: { ideal: 1920 }, height: { ideal: 1080 } }
+      };
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        state.stream = stream;
+        state.isCameraActive = true;
+
+        videoEl.srcObject = stream;
+        videoEl.classList.remove('hidden');
+        document.getElementById('videoPlaceholder').classList.add('hidden');
+
+        // Refresh device labels now that permission is granted
+        await enumerateCameras(false);
+        const activeTrack = stream.getVideoTracks()[0];
+        if (activeTrack && activeTrack.getSettings().deviceId) {
+          selectEl.value = activeTrack.getSettings().deviceId;
+        }
+
+        videoEl.onloadedmetadata = () => {
+          syncOverlayCanvasSize();
+          updateCropPreviews();
+        };
+
+        // Update UI buttons & indicators
+        const btn = document.getElementById('toggleCameraBtn');
+        btn.classList.replace('bg-blue-600', 'bg-rose-600');
+        btn.classList.replace('hover:bg-blue-500', 'hover:bg-rose-500');
+        btn.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
+          <span>Stop Camera</span>
+        `;
+        setCamStatus('LIVE', 'emerald');
+        showToast('Camera feed connected.', 'success');
+      } catch (err) {
+        console.error('Failed to start camera:', err);
+        showToast(`Camera error: ${err.message || 'Permission denied'}`, 'error');
+      }
+    }
+
+    function stopCamera() {
+      if (state.stream) {
+        state.stream.getTracks().forEach(track => track.stop());
+        state.stream = null;
+      }
+      state.isCameraActive = false;
+      videoEl.srcObject = null;
+      videoEl.classList.add('hidden');
+
+      if (!state.isDemoMode) {
+        document.getElementById('videoPlaceholder').classList.remove('hidden');
+      }
+
+      const btn = document.getElementById('toggleCameraBtn');
+      btn.classList.replace('bg-rose-600', 'bg-blue-600');
+      btn.classList.replace('hover:bg-rose-500', 'hover:bg-blue-500');
+      btn.innerHTML = `
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>Start Camera</span>
+      `;
+      setCamStatus('OFFLINE', 'slate');
+      document.getElementById('resolutionBadge').textContent = '0 × 0';
+    }
+
+    /**
+     * ============================================================================
+     * VIRTUAL TEST SCOREBOARD FEED (Built-in LED Scoreboard Simulator)
+     * ============================================================================
+     */
+    function toggleDemoMode() {
+      if (state.isDemoMode) {
+        stopDemoMode();
+      } else {
+        startDemoMode();
+      }
+    }
+
+    function startDemoMode() {
+      if (state.isCameraActive) {
+        stopCamera();
+      }
+      state.isDemoMode = true;
+      state.demoStartTime = Date.now();
+
+      demoCanvasEl.classList.remove('hidden');
+      document.getElementById('videoPlaceholder').classList.add('hidden');
+
+      const btn = document.getElementById('demoScoreboardBtn');
+      btn.classList.add('bg-amber-500/20', 'border-amber-500');
+      btn.querySelector('span').textContent = 'Stop Test Feed';
+
+      setCamStatus('SIMULATOR', 'amber');
+      syncOverlayCanvasSize();
+
+      // Auto-populate helpful starter boxes if user has none drawn yet
+      if (state.boxes.length === 0) {
+        addPresetDemoBoxes();
+      }
+
+      const renderDemoLoop = () => {
+        if (!state.isDemoMode) return;
+        drawVirtualScoreboardFrame();
+        state.demoAnimFrame = requestAnimationFrame(renderDemoLoop);
+      };
+      renderDemoLoop();
+      showToast('Virtual LED Scoreboard active. Click "Start OCR" to test live recognition!', 'info');
+    }
+
+    function stopDemoMode() {
+      state.isDemoMode = false;
+      if (state.demoAnimFrame) {
+        cancelAnimationFrame(state.demoAnimFrame);
+      }
+      demoCanvasEl.classList.add('hidden');
+      if (!state.isCameraActive) {
+        document.getElementById('videoPlaceholder').classList.remove('hidden');
+        setCamStatus('OFFLINE', 'slate');
+      }
+      const btn = document.getElementById('demoScoreboardBtn');
+      btn.classList.remove('bg-amber-500/20', 'border-amber-500');
+      btn.querySelector('span').textContent = 'Test Scoreboard Feed';
+    }
+
+    function drawVirtualScoreboardFrame() {
+      const ctx = demoCanvasEl.getContext('2d');
+      const w = demoCanvasEl.width;
+      const h = demoCanvasEl.height;
+
+      // Dark gym wall background
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle grid texture
+      ctx.strokeStyle = '#131b2e';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+
+      // Scoreboard cabinet frame
+      const bx = 180, by = 140, bw = 920, bh = 440;
+      ctx.fillStyle = '#111827';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      // Calculate dynamic ticking clock & incrementing score
+      const elapsedSec = Math.floor((Date.now() - state.demoStartTime) / 1000);
+      const remainingSec = Math.max(0, 719 - (elapsedSec % 720));
+      const mins = String(Math.floor(remainingSec / 60)).padStart(2, '0');
+      const secs = String(remainingSec % 60).padStart(2, '0');
+      const clockStr = `${mins}:${secs}`;
+
+      const awayPts = String(42 + Math.floor(elapsedSec / 9) * 2);
+      const homePts = String(45 + Math.floor(elapsedSec / 7) * 3);
+      const periodNum = '4';
+      const shotSec = String(24 - (elapsedSec % 24)).padStart(2, '0');
+
+      // Top Clock Panel
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(465, 175, 350, 115);
+      ctx.fillStyle = '#fbbf24'; // Glowing amber LED
+      ctx.font = 'bold 88px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(clockStr, 640, 236);
+
+      // Labels
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 26px "Inter", sans-serif';
+      ctx.fillText('GUEST', 320, 325);
+      ctx.fillText('HOME', 960, 325);
+      ctx.fillText('PERIOD', 640, 340);
+
+      // Away Score Box
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(225, 355, 190, 145);
+      ctx.fillStyle = '#f87171'; // Glowing red LED
+      ctx.font = 'bold 105px "JetBrains Mono", monospace';
+      ctx.fillText(awayPts, 320, 432);
+
+      // Home Score Box
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(865, 355, 190, 145);
+      ctx.fillStyle = '#f87171';
+      ctx.fillText(homePts, 960, 432);
+
+      // Period Box
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(585, 365, 110, 95);
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 72px "JetBrains Mono", monospace';
+      ctx.fillText(periodNum, 640, 415);
+
+      // Shot Clock
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 18px "Inter", sans-serif';
+      ctx.fillText('SHOT CLOCK', 640, 488);
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(595, 502, 90, 58);
+      ctx.fillStyle = '#fb923c';
+      ctx.font = 'bold 42px "JetBrains Mono", monospace';
+      ctx.fillText(shotSec, 640, 533);
+    }
+
+    function addPresetDemoBoxes() {
+      // Normalized coordinates matching the virtual scoreboard layout (1280x720)
+      const presets = [
+        { label: 'Game Clock', field: 'clock', x: 465 / 1280, y: 175 / 720, w: 350 / 1280, h: 115 / 720 },
+        { label: 'Away Score', field: 'awayScore', x: 225 / 1280, y: 355 / 720, w: 190 / 1280, h: 145 / 720 },
+        { label: 'Home Score', field: 'homeScore', x: 865 / 1280, y: 355 / 720, w: 190 / 1280, h: 145 / 720 },
+        { label: 'Period', field: 'period', x: 585 / 1280, y: 365 / 720, w: 110 / 1280, h: 95 / 720 }
+      ];
+      presets.forEach(p => createBox(p.x, p.y, p.w, p.h, p.label, p.field));
+    }
+
+    /**
+     * ============================================================================
+     * INTERACTIVE BOUNDING BOX DRAWING & OVERLAY RENDERING
+     * ============================================================================
+     */
+    function getActiveSourceElement() {
+      if (state.isCameraActive && videoEl.videoWidth > 0) return videoEl;
+      if (state.isDemoMode) return demoCanvasEl;
+      return null;
+    }
+
+    function getSourceDimensions() {
+      const src = getActiveSourceElement();
+      if (!src) return { width: 1280, height: 720 };
+      return {
+        width: src.videoWidth || src.width || 1280,
+        height: src.videoHeight || src.height || 720
+      };
+    }
+
+    /**
+     * Computes the exact rendered letterboxed rectangle of the video inside the stage
+     * so mouse coordinates and drawn boxes align pixel-perfectly regardless of aspect ratio.
+     */
+    function getRenderedMediaRect() {
+      const stage = document.getElementById('videoStage');
+      const stageW = stage.clientWidth;
+      const stageH = stage.clientHeight;
+      const { width: srcW, height: srcH } = getSourceDimensions();
+
+      const stageRatio = stageW / stageH;
+      const srcRatio = srcW / srcH;
+
+      let renderW, renderH, offsetX, offsetY;
+      if (srcRatio > stageRatio) {
+        renderW = stageW;
+        renderH = stageW / srcRatio;
+        offsetX = 0;
+        offsetY = (stageH - renderH) / 2;
+      } else {
+        renderH = stageH;
+        renderW = stageH * srcRatio;
+        offsetX = (stageW - renderW) / 2;
+        offsetY = 0;
+      }
+
+      return { offsetX, offsetY, renderW, renderH, stageW, stageH };
+    }
+
+    function syncOverlayCanvasSize() {
+      const stage = document.getElementById('videoStage');
+      const dpr = window.devicePixelRatio || 1;
+      overlayCanvas.width = stage.clientWidth * dpr;
+      overlayCanvas.height = stage.clientHeight * dpr;
+      overlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const { width, height } = getSourceDimensions();
+      if (getActiveSourceElement()) {
+        document.getElementById('resolutionBadge').textContent = `${width} × ${height}`;
+      }
+      renderOverlayCanvas();
+    }
+
+    window.addEventListener('resize', () => {
+      syncOverlayCanvasSize();
+    });
+
+    function setupCanvasEvents() {
+      const getPointerPos = (e) => {
+        const rect = overlayCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      };
+
+      const onPointerDown = (e) => {
+        if (!getActiveSourceElement()) {
+          showToast('Start a camera feed or the Test Scoreboard Feed first before drawing boxes.', 'info');
+          return;
+        }
+        e.preventDefault();
+        const pos = getPointerPos(e);
+        state.isDrawing = true;
+        state.drawStart = pos;
+        state.drawCurrent = pos;
+        renderOverlayCanvas();
+      };
+
+      const onPointerMove = (e) => {
+        if (!state.isDrawing) return;
+        e.preventDefault();
+        state.drawCurrent = getPointerPos(e);
+        renderOverlayCanvas();
+      };
+
+      const onPointerUp = (e) => {
+        if (!state.isDrawing) return;
+        state.isDrawing = false;
+
+        const { offsetX, offsetY, renderW, renderH } = getRenderedMediaRect();
+
+        // Clamp start/end points to the rendered video rectangle
+        const x1 = Math.max(offsetX, Math.min(offsetX + renderW, Math.min(state.drawStart.x, state.drawCurrent.x)));
+        const y1 = Math.max(offsetY, Math.min(offsetY + renderH, Math.min(state.drawStart.y, state.drawCurrent.y)));
+        const x2 = Math.max(offsetX, Math.min(offsetX + renderW, Math.max(state.drawStart.x, state.drawCurrent.x)));
+        const y2 = Math.max(offsetY, Math.min(offsetY + renderH, Math.max(state.drawStart.y, state.drawCurrent.y)));
+
+        const boxPxW = x2 - x1;
+        const boxPxH = y2 - y1;
+
+        // Ignore accidental micro-clicks (< 12px)
+        if (boxPxW >= 12 && boxPxH >= 12) {
+          const normX = (x1 - offsetX) / renderW;
+          const normY = (y1 - offsetY) / renderH;
+          const normW = boxPxW / renderW;
+          const normH = boxPxH / renderH;
+
+          createBox(normX, normY, normW, normH);
+        }
+
+        renderOverlayCanvas();
+      };
+
+      overlayCanvas.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+
+      overlayCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
+      overlayCanvas.addEventListener('touchmove', onPointerMove, { passive: false });
+      overlayCanvas.addEventListener('touchend', onPointerUp);
+    }
+
+    function renderOverlayCanvas() {
+      const stage = document.getElementById('videoStage');
+      overlayCtx.clearRect(0, 0, stage.clientWidth, stage.clientHeight);
+
+      const { offsetX, offsetY, renderW, renderH } = getRenderedMediaRect();
+
+      // Draw all saved bounding boxes
+      state.boxes.forEach((box) => {
+        const x = offsetX + box.x * renderW;
+        const y = offsetY + box.y * renderH;
+        const w = box.w * renderW;
+        const h = box.h * renderH;
+
+        // Translucent fill
+        overlayCtx.fillStyle = hexToRgba(box.color, 0.16);
+        overlayCtx.fillRect(x, y, w, h);
+
+        // Crisp border
+        overlayCtx.strokeStyle = box.color;
+        overlayCtx.lineWidth = 2.5;
+        overlayCtx.strokeRect(x, y, w, h);
+
+        // Corner handles for visual polish
+        const cornerLen = Math.min(8, w / 4, h / 4);
+        overlayCtx.lineWidth = 4;
+        overlayCtx.beginPath();
+        // Top-left
+        overlayCtx.moveTo(x, y + cornerLen); overlayCtx.lineTo(x, y); overlayCtx.lineTo(x + cornerLen, y);
+        // Bottom-right
+        overlayCtx.moveTo(x + w - cornerLen, y + h); overlayCtx.lineTo(x + w, y + h); overlayCtx.lineTo(x + w, y + h - cornerLen);
+        overlayCtx.stroke();
+
+        // Top Label Pill with Live Readout
+        const pillText = `${box.label}: ${box.lastText || '—'}`;
+        overlayCtx.font = 'bold 11px "Inter", sans-serif';
+        const textMetrics = overlayCtx.measureText(pillText);
+        const pillW = textMetrics.width + 12;
+        const pillH = 20;
+        const pillY = y - pillH - 2 < 4 ? y + 2 : y - pillH - 2;
+
+        overlayCtx.fillStyle = box.color;
+        overlayCtx.beginPath();
+        overlayCtx.roundRect(x, pillY, pillW, pillH, 4);
+        overlayCtx.fill();
+
+        overlayCtx.fillStyle = '#ffffff';
+        overlayCtx.textBaseline = 'middle';
+        overlayCtx.textAlign = 'left';
+        overlayCtx.fillText(pillText, x + 6, pillY + pillH / 2);
+      });
+
+      // Draw active rubber-band selection box while dragging
+      if (state.isDrawing) {
+        const x = Math.min(state.drawStart.x, state.drawCurrent.x);
+        const y = Math.min(state.drawStart.y, state.drawCurrent.y);
+        const w = Math.abs(state.drawCurrent.x - state.drawStart.x);
+        const h = Math.abs(state.drawCurrent.y - state.drawStart.y);
+
+        overlayCtx.fillStyle = 'rgba(59, 130, 246, 0.22)';
+        overlayCtx.fillRect(x, y, w, h);
+
+        overlayCtx.save();
+        overlayCtx.setLineDash([6, 4]);
+        overlayCtx.strokeStyle = '#60a5fa';
+        overlayCtx.lineWidth = 2;
+        overlayCtx.strokeRect(x, y, w, h);
+        overlayCtx.restore();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * REGION OF INTEREST (BOX) CRUD & UI CARDS
+     * ============================================================================
+     */
+    function createBox(x, y, w, h, customLabel = null, customField = null) {
+      const idx = state.boxes.length;
+      const color = BOX_COLORS[state.nextColorIndex % BOX_COLORS.length];
+      state.nextColorIndex++;
+
+      // Smart default field assignment based on order drawn
+      const defaultOrder = ['awayScore', 'homeScore', 'clock', 'period', 'shotClock', 'custom'];
+      const assignedField = customField || defaultOrder[Math.min(idx, defaultOrder.length - 1)];
+      const fieldMeta = FIELD_MAPPINGS.find(f => f.value === assignedField);
+      const label = customLabel || (assignedField === 'custom' ? `Zone ${idx + 1}` : fieldMeta.label);
+
+      const box = {
+        id: 'box_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        label,
+        field: assignedField,
+        color,
+        x, y, w, h,
+        lastText: '',
+        confidence: 0
+      };
+
+      state.boxes.push(box);
+      renderBoxesList();
+      renderOverlayCanvas();
+      updateCropPreviews();
+    }
+
+    function deleteBox(id) {
+      state.boxes = state.boxes.filter(b => b.id !== id);
+      renderBoxesList();
+      renderOverlayCanvas();
+      recomputeScorebugFromBoxes();
+    }
+
+    function clearAllBoxes() {
+      if (state.boxes.length === 0) return;
+      state.boxes = [];
+      state.nextColorIndex = 0;
+      renderBoxesList();
+      renderOverlayCanvas();
+      recomputeScorebugFromBoxes();
+      showToast('All OCR capture regions cleared.', 'info');
+    }
+
+    function updateBoxLabel(id, newLabel) {
+      const box = state.boxes.find(b => b.id === id);
+      if (!box) return;
+      box.label = newLabel.trim() || 'Region';
+      renderOverlayCanvas();
+      recomputeScorebugFromBoxes();
+    }
+
+    function updateBoxField(id, newField) {
+      const box = state.boxes.find(b => b.id === id);
+      if (!box) return;
+      box.field = newField;
+      const meta = FIELD_MAPPINGS.find(f => f.value === newField);
+      if (meta && newField !== 'custom') {
+        box.label = meta.label;
+        const labelInput = document.getElementById(`label_input_${box.id}`);
+        if (labelInput) labelInput.value = box.label;
+      }
+      renderOverlayCanvas();
+      recomputeScorebugFromBoxes();
+    }
+
+    function renderBoxesList() {
+      const container = document.getElementById('boxesListContainer');
+      const emptyState = document.getElementById('emptyBoxesState');
+      const countBadge = document.getElementById('boxCountBadge');
+
+      countBadge.textContent = state.boxes.length;
+
+      if (state.boxes.length === 0) {
+        emptyState.classList.remove('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      container.innerHTML = state.boxes.map((box) => {
+        const optionsHtml = FIELD_MAPPINGS.map(fm =>
+          `<option value="${fm.value}" ${box.field === fm.value ? 'selected' : ''}>${fm.label}</option>`
+        ).join('');
+
+        return `
+          <div id="card_${box.id}" class="bg-control-card border border-control-border rounded-xl p-3 flex flex-col gap-2.5 transition hover:border-slate-600">
+            <!-- Top Row: Color Indicator, Editable Label, Field Mapping & Delete -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-1 min-w-0">
+                <span class="w-3.5 h-3.5 rounded-full shrink-0 shadow-sm" style="background-color: ${box.color}"></span>
+                <input id="label_input_${box.id}" type="text" value="${escapeHtml(box.label)}"
+                  onchange="updateBoxLabel('${box.id}', this.value)"
+                  class="bg-slate-950/80 border border-slate-700/80 rounded px-2 py-1 text-xs font-bold text-white w-28 sm:w-32 focus:outline-none focus:border-blue-500" />
+                
+                <select onchange="updateBoxField('${box.id}', this.value)" aria-label="Map to Scorebug Field"
+                  class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-medium text-slate-300 focus:outline-none focus:border-blue-500">
+                  ${optionsHtml}
+                </select>
+              </div>
+
+              <button onclick="deleteBox('${box.id}')" title="Delete Region" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+
+            <!-- Bottom Row: Preprocessed Crop Thumbnail + Recognized OCR Value -->
+            <div class="flex items-center justify-between gap-3 bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
+              <div class="flex flex-col gap-1">
+                <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">OCR Input Preview</span>
+                <div class="h-10 min-w-[96px] max-w-[160px] bg-black rounded border border-slate-800 flex items-center justify-center overflow-hidden">
+                  <img id="thumb_${box.id}" alt="Crop Preview" class="max-h-full max-w-full object-contain" />
+                </div>
+              </div>
+
+              <div class="flex flex-col items-end justify-center">
+                <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Detected Value</span>
+                <span id="val_${box.id}" class="font-mono text-xl sm:text-2xl font-extrabold text-emerald-400 tracking-tight">
+                  ${box.lastText || '--'}
+                </span>
+                <span id="conf_${box.id}" class="text-[10px] font-mono text-slate-500">
+                  ${box.confidence ? `Conf: ${Math.round(box.confidence)}%` : 'Waiting...'}
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateCropPreviews();
+    }
+
+    /**
+     * ============================================================================
+     * IMAGE PREPROCESSING PIPELINE (Grayscale, Invert, Threshold, Upscale)
+     * ============================================================================
+     */
+    function getPreprocessedBoxDataUrl(box) {
+      const src = getActiveSourceElement();
+      if (!src) return null;
+
+      const { width: srcW, height: srcH } = getSourceDimensions();
+      const sx = Math.max(0, Math.floor(box.x * srcW));
+      const sy = Math.max(0, Math.floor(box.y * srcH));
+      const sw = Math.max(4, Math.floor(box.w * srcW));
+      const sh = Math.max(4, Math.floor(box.h * srcH));
+
+      const scale = parseFloat(document.getElementById('prepScale').value) || 2.0;
+      const useGrayscale = document.getElementById('prepGrayscale').checked;
+      const useInvert = document.getElementById('prepInvert').checked;
+      const useThreshold = document.getElementById('prepThresholdEnable').checked;
+      const thresholdVal = parseInt(document.getElementById('prepThreshold').value, 10) || 140;
+
+      // Add a small white padding border around the upscaled crop (improves Tesseract accuracy)
+      const pad = 12;
+      const targetW = Math.round(sw * scale);
+      const targetH = Math.round(sh * scale);
+
+      offscreenCanvas.width = targetW + pad * 2;
+      offscreenCanvas.height = targetH + pad * 2;
+
+      // Fill padding with white (since Tesseract expects dark text on white background)
+      offscreenCtx.fillStyle = '#ffffff';
+      offscreenCtx.fillRect(0, 0, offscreenCanvas.width, offscreenCanvas.height);
+
+      // Draw upscaled cropped region
+      offscreenCtx.imageSmoothingEnabled = true;
+      offscreenCtx.imageSmoothingQuality = 'high';
+      offscreenCtx.drawImage(src, sx, sy, sw, sh, pad, pad, targetW, targetH);
+
+      // Pixel-level manipulation for contrast / thresholding / LED inversion
+      if (useGrayscale || useInvert || useThreshold) {
+        const imgData = offscreenCtx.getImageData(pad, pad, targetW, targetH);
+        const data = imgData.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+
+          // Luminance grayscale
+          let lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+          if (useThreshold) {
+            lum = lum >= thresholdVal ? 255 : 0;
+          }
+
+          if (useInvert) {
+            lum = 255 - lum;
+          }
+
+          if (useGrayscale || useThreshold || useInvert) {
+            data[i] = lum;
+            data[i + 1] = lum;
+            data[i + 2] = lum;
+          }
+        }
+        offscreenCtx.putImageData(imgData, pad, pad);
+      }
+
+      return offscreenCanvas.toDataURL('image/png');
+    }
+
+    function updateCropPreviews() {
+      state.boxes.forEach(box => {
+        const dataUrl = getPreprocessedBoxDataUrl(box);
+        const imgEl = document.getElementById(`thumb_${box.id}`);
+        if (imgEl && dataUrl) {
+          imgEl.src = dataUrl;
+        }
+      });
+    }
+
+    function saveAndRefreshPreviews() {
+      updateCropPreviews();
+    }
+
+    function resetPreprocessing() {
+      document.getElementById('prepGrayscale').checked = true;
+      document.getElementById('prepInvert').checked = true;
+      document.getElementById('prepThresholdEnable').checked = true;
+      document.getElementById('prepThreshold').value = 140;
+      document.getElementById('prepThresholdVal').textContent = '140';
+      document.getElementById('prepScale').value = 2.5;
+      document.getElementById('prepScaleVal').textContent = '2.5x';
+      updateCropPreviews();
+      showToast('Preprocessing parameters reset to LED scoreboard defaults.', 'info');
+    }
+
+    /**
+     * ============================================================================
+     * REAL-TIME OCR POLLING LOOP
+     * ============================================================================
+     */
+    function toggleOcrLoop() {
+      if (state.isOcrRunning) {
+        stopOcrLoop();
+      } else {
+        startOcrLoop();
+      }
+    }
+
+    function startOcrLoop() {
+      if (!state.isWorkerReady) {
+        showToast('Tesseract OCR engine is still loading, please wait a moment...', 'info');
+        return;
+      }
+      if (!getActiveSourceElement()) {
+        showToast('Start a camera feed or the Test Scoreboard Feed first.', 'error');
+        return;
+      }
+      if (state.boxes.length === 0) {
+        showToast('Draw at least one bounding box over a number before starting OCR.', 'info');
+        return;
+      }
+
+      state.isOcrRunning = true;
+      const btn = document.getElementById('toggleOcrBtn');
+      btn.classList.replace('bg-emerald-600', 'bg-amber-600');
+      btn.classList.replace('hover:bg-emerald-500', 'hover:bg-amber-500');
+      document.getElementById('ocrBtnIcon').textContent = '⏸';
+      document.getElementById('ocrBtnLabel').textContent = 'Pause OCR';
+
+      setOcrStatus('SCANNING', 'emerald');
+      scheduleNextOcrTick(0);
+    }
+
+    function stopOcrLoop() {
+      state.isOcrRunning = false;
+      if (state.ocrTimerId) {
+        clearTimeout(state.ocrTimerId);
+        state.ocrTimerId = null;
+      }
+
+      const btn = document.getElementById('toggleOcrBtn');
+      btn.classList.replace('bg-amber-600', 'bg-emerald-600');
+      btn.classList.replace('hover:bg-amber-500', 'hover:bg-emerald-500');
+      document.getElementById('ocrBtnIcon').textContent = '▶';
+      document.getElementById('ocrBtnLabel').textContent = 'Start OCR';
+
+      setOcrStatus(state.isWorkerReady ? 'PAUSED' : 'IDLE', 'slate');
+    }
+
+    function updatePollInterval() {
+      state.pollIntervalMs = parseInt(document.getElementById('pollIntervalSelect').value, 10) || 750;
+    }
+
+    function scheduleNextOcrTick(delayMs) {
+      if (!state.isOcrRunning) return;
+      state.ocrTimerId = setTimeout(runOcrCycle, delayMs);
+    }
+
+    async function runOcrCycle() {
+      if (!state.isOcrRunning) return;
+
+      const src = getActiveSourceElement();
+      if (!src || state.boxes.length === 0 || !state.isWorkerReady) {
+        scheduleNextOcrTick(state.pollIntervalMs);
+        return;
+      }
+
+      if (state.isProcessingFrame) {
+        scheduleNextOcrTick(100);
+        return;
+      }
+
+      state.isProcessingFrame = true;
+      const t0 = performance.now();
+
+      try {
+        // Process each drawn bounding box sequentially through the worker
+        for (const box of state.boxes) {
+          if (!state.isOcrRunning) break;
+
+          const cropDataUrl = getPreprocessedBoxDataUrl(box);
+          if (!cropDataUrl) continue;
+
+          // Update thumbnail preview live
+          const thumbEl = document.getElementById(`thumb_${box.id}`);
+          if (thumbEl) thumbEl.src = cropDataUrl;
+
+          const result = await state.worker.recognize(cropDataUrl);
+          const rawText = (result.data.text || '').trim().replace(/\s+/g, '');
+          const confidence = result.data.confidence || 0;
+
+          if (rawText.length > 0) {
+            box.lastText = rawText;
+            box.confidence = confidence;
+          }
+
+          // Update individual box card UI
+          const valEl = document.getElementById(`val_${box.id}`);
+          const confEl = document.getElementById(`conf_${box.id}`);
+          if (valEl) valEl.textContent = box.lastText || '--';
+          if (confEl) confEl.textContent = `Conf: ${Math.round(confidence)}%`;
+        }
+
+        // Refresh overlay labels & broadcast scorebug
+        renderOverlayCanvas();
+        recomputeScorebugFromBoxes();
+
+        const elapsed = Math.round(performance.now() - t0);
+        document.getElementById('ocrLatencyText').textContent = `${elapsed} ms`;
+      } catch (err) {
+        console.error('OCR cycle error:', err);
+      } finally {
+        state.isProcessingFrame = false;
+        scheduleNextOcrTick(state.pollIntervalMs);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * SCOREBUG MAPPING, UI SYNC & OBS OVERLAY CONTROLS
+     * ============================================================================
+     */
+    function recomputeScorebugFromBoxes() {
+      const customFields = {};
+      let hasShotClock = false;
+
+      state.boxes.forEach(box => {
+        const val = box.lastText;
+        if (!val) return;
+
+        switch (box.field) {
+          case 'awayScore':
+            state.scorebugData.awayScore = val;
+            break;
+          case 'homeScore':
+            state.scorebugData.homeScore = val;
+            break;
+          case 'clock':
+            state.scorebugData.clock = val;
+            break;
+          case 'period':
+            state.scorebugData.period = val;
+            break;
+          case 'shotClock':
+            state.scorebugData.shotClock = val;
+            hasShotClock = true;
+            break;
+          default:
+            customFields[box.label] = val;
+            break;
+        }
+      });
+
+      state.scorebugData.customFields = customFields;
+      state.scorebugData.updatedAt = new Date().toISOString();
+
+      // Toggle Shot Clock module visibility on the scorebug if mapped
+      const shotWrap = document.getElementById('bugShotClockWrap');
+      if (hasShotClock || state.boxes.some(b => b.field === 'shotClock')) {
+        shotWrap.classList.remove('hidden');
+        shotWrap.classList.add('flex');
+      } else {
+        shotWrap.classList.add('hidden');
+        shotWrap.classList.remove('flex');
+      }
+
+      updateScorebugUI();
+    }
+
+    function updateScorebugUI() {
+      document.getElementById('bugAwayScore').textContent = state.scorebugData.awayScore || '0';
+      document.getElementById('bugHomeScore').textContent = state.scorebugData.homeScore || '0';
+      document.getElementById('bugPeriod').textContent = state.scorebugData.period || '1';
+      document.getElementById('bugClock').textContent = state.scorebugData.clock || '12:00';
+      document.getElementById('bugShotClock').textContent = state.scorebugData.shotClock || '--';
+      updateJsonPreview();
+    }
+
+    function updateJsonPreview() {
+      const payload = {
+        awayTeam: document.getElementById('bugAwayName').value || 'AWAY',
+        awayScore: state.scorebugData.awayScore,
+        homeTeam: document.getElementById('bugHomeName').value || 'HOME',
+        homeScore: state.scorebugData.homeScore,
+        period: state.scorebugData.period,
+        clock: state.scorebugData.clock,
+        ...(state.scorebugData.shotClock ? { shotClock: state.scorebugData.shotClock } : {}),
+        ...(Object.keys(state.scorebugData.customFields).length > 0 ? { custom: state.scorebugData.customFields } : {}),
+        timestamp: state.scorebugData.updatedAt
+      };
+      document.getElementById('jsonOutputPreview').textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function copyScorebugJson() {
+      const jsonText = document.getElementById('jsonOutputPreview').textContent;
+      const tempArea = document.createElement('textarea');
+      tempArea.value = jsonText;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Live Scorebug JSON copied to clipboard!', 'success');
+      } catch (err) {
+        showToast('Unable to copy JSON to clipboard.', 'error');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    function toggleObsOverlayMode(enable) {
+      if (enable) {
+        document.body.classList.add('obs-overlay-mode');
+        showToast('Clean OBS Overlay Mode enabled (Chroma Green background). Press ESC to exit.', 'info');
+      } else {
+        document.body.classList.remove('obs-overlay-mode');
+      }
+    }
+
+    function setupKeyboardShortcuts() {
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.body.classList.contains('obs-overlay-mode')) {
+          toggleObsOverlayMode(false);
+        }
+      });
+    }
+
+    /**
+     * ============================================================================
+     * UI HELPERS (Status Badges, Toasts, Color Utilities)
+     * ============================================================================
+     */
+    function setCamStatus(text, tone) {
+      const dot = document.getElementById('camStatusDot');
+      const label = document.getElementById('camStatusText');
+      label.textContent = text;
+
+      dot.className = 'w-2.5 h-2.5 rounded-full';
+      label.className = 'text-xs font-mono font-bold';
+
+      if (tone === 'emerald') {
+        dot.classList.add('bg-emerald-400', 'animate-pulse');
+        label.classList.add('text-emerald-400');
+      } else if (tone === 'amber') {
+        dot.classList.add('bg-amber-400', 'animate-pulse');
+        label.classList.add('text-amber-400');
+      } else {
+        dot.classList.add('bg-slate-500');
+        label.classList.add('text-slate-400');
+      }
+    }
+
+    function setOcrStatus(text, tone) {
+      const dot = document.getElementById('ocrStatusDot');
+      const label = document.getElementById('ocrStatusText');
+      label.textContent = text;
+
+      dot.className = 'w-2.5 h-2.5 rounded-full';
+      label.className = 'text-xs font-mono font-bold';
+
+      if (tone === 'emerald') {
+        dot.classList.add('bg-emerald-400', 'animate-pulse');
+        label.classList.add('text-emerald-400');
+      } else if (tone === 'amber') {
+        dot.classList.add('bg-amber-400', 'animate-pulse');
+        label.classList.add('text-amber-400');
+      } else if (tone === 'rose') {
+        dot.classList.add('bg-rose-500');
+        label.classList.add('text-rose-400');
+      } else {
+        dot.classList.add('bg-slate-500');
+        label.classList.add('text-slate-400');
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+        info: 'bg-slate-900/95 border-blue-500/50 text-slate-100'
+      };
+
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-2xl text-xs font-medium backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
