@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>College Broadcast Scoreboard Overlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@600;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    background: transparent;
+    font-family: 'Oswald', 'Barlow Condensed', sans-serif;
+    color: #ffffff;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Upper-Left Pro Broadcast Scorebug Container */
+  #scoreboardWrapper {
+    position: absolute;
+    top: 42px;
+    left: 54px;
+    width: 420px;
+    overflow: hidden;
+    background: #0b0e14;
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.58),
+      0 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+
+  /* Top Network & Sponsor Bar (26px) */
+  #sponsorBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 26px;
+    padding: 0 10px;
+    background: #080a0f;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .network-bug {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .network-accent {
+    width: 3px;
+    height: 12px;
+    background: #ea7511;
+  }
+
+  .network-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #f1f5f9;
+    text-transform: uppercase;
+  }
+
+  .sponsor-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .sponsor-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    color: #8e96a4;
+    text-transform: uppercase;
+  }
+
+  #sponsorLogo {
+    height: 14px;
+    width: auto;
+    max-width: 115px;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* Main Scorebug Grid: 325px Stacked Teams + 95px Clock Module */
+  #scoreboard {
+    display: grid;
+    grid-template-columns: 325px 95px;
+    grid-template-rows: 46px 46px;
+    width: 420px;
+    height: 92px;
+  }
+
+  /* Team Rows (Away Top, Home Bottom) */
+  #awayPart, #homePart {
+    grid-column: 1 / 2;
+    position: relative;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    overflow: hidden;
+  }
+
+  #awayPart {
+    grid-row: 1 / 2;
+    background: #09315e;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+  }
+
+  #homePart {
+    grid-row: 2 / 3;
+    background: #ea7511;
+  }
+
+  /* Subtle dark satin overlay so bright team colors remain crisp & television-legible */
+  #awayPart::before, #homePart::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgba(8, 10, 15, 0.14) 0%,
+      rgba(8, 10, 15, 0.42) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Left-edge structural hairline highlight */
+  #awayPart::after, #homePart::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 4px;
+    background: rgba(255, 255, 255, 0.28);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .team-info {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .team-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    padding-right: 8px;
+  }
+
+  .team-logo {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
+  }
+
+  .team-details {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .team-name {
+    font-family: 'Oswald', 'Barlow Condensed', sans-serif;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Sub-row: Rectangular Timeout Pips + Foul Indicator */
+  .team-subrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 3px;
+  }
+
+  .timeouts-container {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .timeout-bar {
+    width: 14px;
+    height: 3.5px;
+    background: #ffffff;
+    opacity: 1;
+    transition: opacity 0.2s ease;
+  }
+
+  .timeout-bar.used {
+    opacity: 0.18;
+  }
+
+  .foul-count {
+    font-family: 'Inter', sans-serif;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.85);
+    white-space: nowrap;
+  }
+
+  /* Flush Right Obsidian Score Box */
+  .score {
+    width: 64px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(8, 10, 15, 0.74);
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    font-family: 'Oswald', 'Barlow Condensed', sans-serif;
+    font-size: 27px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+
+  /* Studio-White Clock & Period Column (Right) */
+  #center {
+    grid-column: 2 / 3;
+    grid-row: 1 / 3;
+    width: 95px;
+    height: 92px;
+    background: linear-gradient(180deg, #ffffff 0%, #e6e9ef 100%);
+    color: #0b0e14;
+    border-left: 2px solid #080a0f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #quarter {
+    width: 100%;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Oswald', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #1c222e;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  }
+
+  #clock {
+    width: 100%;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Oswald', 'Barlow Condensed', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    color: #090c10;
+  }
+
+  /* =========================================================
+     FULL-SCOREBUG ANIMATED AD TAKEOVER OVERLAY
+     ========================================================= */
+  #adTakeover {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    overflow: hidden;
+    pointer-events: none;
+    background: #080a0f;
+    will-change: transform;
+    transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Directional off-screen starting/exit states */
+  #adTakeover.dir-left:not(.active)   { transform: translate3d(-102%, 0, 0); }
+  #adTakeover.dir-right:not(.active)  { transform: translate3d(102%, 0, 0); }
+  #adTakeover.dir-top:not(.active)    { transform: translate3d(0, -104%, 0); }
+  #adTakeover.dir-bottom:not(.active) { transform: translate3d(0, 104%, 0); }
+
+  /* Active state locks cleanly over the entire scorebug */
+  #adTakeover.active {
+    transform: translate3d(0, 0, 0);
+  }
+
+  .ad-slide {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 13px;
+    background: linear-gradient(125deg, #0d121c 0%, #07090e 100%);
+    border-top: 2px solid var(--ad-accent, #dc2626);
+    overflow: hidden;
+  }
+
+  .ad-slide::before {
+    content: "";
+    position: absolute;
+    top: -40%;
+    right: -12%;
+    width: 210px;
+    height: 220px;
+    background: linear-gradient(135deg, var(--ad-accent, #dc2626) 0%, transparent 72%);
+    opacity: 0.2;
+    transform: rotate(18deg);
+    pointer-events: none;
+  }
+
+  .ad-slide::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    pointer-events: none;
+  }
+
+  .ad-custom-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 2;
+  }
+
+  .ad-content-left {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    flex: 1;
+    padding-right: 10px;
+  }
+
+  .ad-mark-box {
+    width: 60px;
+    height: 54px;
+    padding: 4px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-left: 3px solid var(--ad-accent, #dc2626);
+    overflow: hidden;
+  }
+
+  .ad-logo-img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+  }
+
+  .ad-text-stack {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .ad-kicker {
+    font-family: 'Inter', sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ad-accent, #dc2626);
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ad-headline {
+    font-family: 'Oswald', 'Barlow Condensed', sans-serif;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ad-tagline {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #cbd5e1;
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ad-badge-right {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    padding-left: 10px;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+  }
+
+  .ad-cta-pill {
+    font-family: 'Oswald', sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #ffffff;
+    background: var(--ad-accent, #dc2626);
+    padding: 5px 8px;
+    white-space: nowrap;
+  }
+
+  .ad-partner-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin-top: 5px;
+  }
+</style>
+</head>
+
+<body>
+
+<div id="scoreboardWrapper">
+  <!-- Sleek Broadcast Network & Corporate Sponsor Header -->
+  <div id="sponsorBar">
+    <div class="network-bug">
+      <span class="network-accent"></span>
+      <span class="network-title">HIGH SCHOOL HOOPS</span>
+    </div>
+    <div class="sponsor-group">
+      <span class="sponsor-label">Presented By</span>
+      <img
+        id="sponsorLogo"
+        alt="Sponsor Logo"
+        src="https://i.postimg.cc/7GYCptvK/vocelli-banner-official.png"
+      >
+    </div>
+  </div>
+
+  <!-- Stacked Scorebug Grid -->
+  <div id="scoreboard">
+
+    <!-- AWAY (Top Row) -->
+    <div id="awayPart">
+      <div class="team-info">
+        <div class="team-left">
+          <img class="team-logo" id="awayLogo" alt="Away">
+          <div class="team-details">
+            <span class="team-name" id="awayName">AWAY</span>
+            <div class="team-subrow">
+              <div class="timeouts-container">
+                <div class="timeout-bar" id="awayTimeout1"></div>
+                <div class="timeout-bar" id="awayTimeout2"></div>
+                <div class="timeout-bar" id="awayTimeout3"></div>
+                <div class="timeout-bar" id="awayTimeout4"></div>
+                <div class="timeout-bar" id="awayTimeout5"></div>
+              </div>
+              <span class="foul-count" id="awayFoulCount">0 Fouls</span>
+            </div>
+          </div>
+        </div>
+        <span class="score" id="awayScore">0</span>
+      </div>
+    </div>
+
+    <!-- HOME (Bottom Row) -->
+    <div id="homePart">
+      <div class="team-info">
+        <div class="team-left">
+          <img class="team-logo" id="homeLogo" alt="Home">
+          <div class="team-details">
+            <span class="team-name" id="homeName">HOME</span>
+            <div class="team-subrow">
+              <div class="timeouts-container">
+                <div class="timeout-bar" id="homeTimeout1"></div>
+                <div class="timeout-bar" id="homeTimeout2"></div>
+                <div class="timeout-bar" id="homeTimeout3"></div>
+                <div class="timeout-bar" id="homeTimeout4"></div>
+                <div class="timeout-bar" id="homeTimeout5"></div>
+              </div>
+              <span class="foul-count" id="homeFoulCount">0 Fouls</span>
+            </div>
+          </div>
+        </div>
+        <span class="score" id="homeScore">0</span>
+      </div>
+    </div>
+
+    <!-- CLOCK & PERIOD MODULE -->
+    <div id="center">
+      <div id="quarter">1st</div>
+      <div id="clock">15:00</div>
+    </div>
+
+  </div>
+
+  <!-- Full-Scorebug Animated Ad Takeover Overlay -->
+  <div id="adTakeover" class="dir-left" aria-hidden="true"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+/* ================= FIREBASE ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyDZjXZtfqEscgVBYOYDZS-vRwxBuXuVsbQ",
+  authDomain: "email-list-83dfb.firebaseapp.com",
+  databaseURL: "https://email-list-83dfb-default-rtdb.firebaseio.com",
+  projectId: "email-list-83dfb"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const sbRef = ref(db, "basketball");
+
+/* Clean Minimal Broadcast Crest Fallbacks */
+const DEFAULT_HOME_CREST = "images/linsly-logo.png";
+const DEFAULT_AWAY_CREST = "https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fwww.hslogos.com%2FStates%2FOhio%2FOH_Images%2Fs_images%2FSteubenville%2520Big%2520Red%25202.png&f=1&nofb=1&ipt=fa629d133659be6765e87c869874275d59cb3f68b437900122660a653d3eef9a&ipo=images";
+
+document.getElementById("homeLogo").src = DEFAULT_HOME_CREST;
+document.getElementById("awayLogo").src = DEFAULT_AWAY_CREST;
+
+/* ================= AD TAKEOVER SYSTEM ================= */
+const DEFAULT_ADS = [
+  {
+    kicker: "WHEELING, WV • FEATURED PARTNER",
+    title: "THE WHEEL",
+    tagline: "WHEELING, WV • 808 NATIONAL RD",
+    cta: "THEWHEELWV.COM",
+    accent: "#f59e0b",
+    logoUrl: "https://static.spotapps.co/website_images/ab_websites/718773_website_v1/logo.png",
+    iconSvg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="14" cy="14" r="10" stroke="#ffffff" stroke-width="2.2"/><circle cx="14" cy="14" r="3" fill="#f59e0b"/><path d="M14 4v20M4 14h20M6.9 6.9l14.2 14.2M21.1 6.9L6.9 21.1" stroke="#f59e0b" stroke-width="1.6"/></svg>`
+  },
+  {
+    kicker: "HOME IMPROVEMENT PARTNER",
+    title: "THE HOME DEPOT",
+    tagline: "HOW DOERS GET MORE DONE",
+    cta: "HOMEDEPOT.COM",
+    accent: "#f97316",
+    logoUrl: "https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fcdn.freebiesupply.com%2Fimages%2Flarge%2F2x%2Fhome-depot-logo-transparent.png&f=1&nofb=1&ipt=f590e762176137ffe33a61af7f146dbc3c70cdc7a592ff52ae3b2629cc9fd4c9&ipo=images",
+    iconSvg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="20" height="20" stroke="#f97316" stroke-width="2.4"/><path d="M9 19V9h3v4h4V9h3v10h-3v-4h-4v4H9z" fill="#ffffff"/></svg>`
+  },
+  {
+    kicker: "TRIADELPHIA, WV • ATHLETICS",
+    title: "HIGHLANDS SPORTS COMPLEX",
+    tagline: "TRIADELPHIA, WV • COURTS, TURF & PLAY",
+    cta: "HIGHLANDSSPORTS.COM",
+    accent: "#10b981",
+    logoUrl: "https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fcdn.exposureevents.com%2Fassets%2Ffiles%2Fpng%2F268511%3Fv%3D47487815&f=1&nofb=1&ipt=bfb006dccc51b68ea5bf8e3f4986fc6cdc01fed43ff93323d0b23d90e8b00602&ipo=images",
+    iconSvg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 19L12 8l5 6 7-8" stroke="#10b981" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/><rect x="4" y="21" width="20" height="3" fill="#ffffff"/></svg>`
+  },
+  {
+    kicker: "OFFICIAL APPAREL & FOOTWEAR",
+    title: "ADIDAS",
+    tagline: "IMPOSSIBLE IS NOTHING",
+    cta: "ADIDAS.COM",
+    accent: "#38bdf8",
+    logoUrl: "https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fpngimg.com%2Fuploads%2Fadidas%2Fadidas_PNG8.png&f=1&nofb=1&ipt=40196baed292bec8353e88fde2de3441017f9094b76f836cd2833364651dd6dd&ipo=images",
+    iconSvg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 20l5-3 3 5H6l-3-2zm6.5-4l6-4 4 10h-4.5l-5.5-10zm7.5-5l6-4 3 15h-4.5L17 11z" fill="#ffffff"/></svg>`
+  }
+];
+
+let adCatalog = [...DEFAULT_ADS];
+let currentAdIndex = 0;
+let currentAdDirection = "left";
+let isAdVisible = false;
+
+const adTakeoverEl = document.getElementById("adTakeover");
+
+function normalizeDirection(dir) {
+  const valid = ["left", "right", "top", "bottom"];
+  return valid.includes(dir) ? dir : "left";
+}
+
+function escapeAttr(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function renderAdSlide(ad) {
+  if (!ad) return;
+  const accent = ad.accent || ad.accentColor || "#dc2626";
+
+  if (ad.imageUrl) {
+    adTakeoverEl.innerHTML = `
+      <div class="ad-slide" style="--ad-accent: ${accent}; padding: 0;">
+        <img class="ad-custom-image" src="${escapeAttr(ad.imageUrl)}" alt="${escapeAttr(ad.title || 'Sponsor Ad')}">
+      </div>
+    `;
+    return;
+  }
+
+  const kicker = ad.kicker || "PRESENTING SPONSOR";
+  const title = ad.title || "BROADCAST PARTNER";
+  const tagline = ad.tagline || ad.subtitle || "";
+  const cta = ad.cta || "PARTNER";
+  const fallbackIcon = ad.iconSvg || `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="18" height="18" stroke="#ffffff" stroke-width="2.2"/><rect x="9" y="9" width="8" height="8" fill="${accent}"/></svg>`;
+  const markContent = ad.logoUrl
+    ? `<img class="ad-logo-img" src="${escapeAttr(ad.logoUrl)}" alt="${escapeAttr(title)} Logo" onerror="this.parentElement.innerHTML = decodeURIComponent('${encodeURIComponent(fallbackIcon)}')">`
+    : fallbackIcon;
+
+  adTakeoverEl.innerHTML = `
+    <div class="ad-slide" style="--ad-accent: ${accent};">
+      <div class="ad-content-left">
+        <div class="ad-mark-box">${markContent}</div>
+        <div class="ad-text-stack">
+          <div class="ad-kicker">${kicker}</div>
+          <div class="ad-headline">${title}</div>
+          ${tagline ? `<div class="ad-tagline">${tagline}</div>` : ""}
+        </div>
+      </div>
+      <div class="ad-badge-right">
+        <span class="ad-cta-pill">${cta}</span>
+        <span class="ad-partner-sub">AD BREAK</span>
+      </div>
+    </div>
+  `;
+}
+
+function setAdDirectionClass(dir) {
+  const cleanDir = normalizeDirection(dir);
+  adTakeoverEl.classList.remove("dir-left", "dir-right", "dir-top", "dir-bottom");
+  adTakeoverEl.classList.add(`dir-${cleanDir}`);
+  currentAdDirection = cleanDir;
+}
+
+window.triggerAd = function (index = currentAdIndex, direction = currentAdDirection, customAdObj = null) {
+  const targetDir = normalizeDirection(direction);
+
+  if (customAdObj && (customAdObj.title || customAdObj.imageUrl)) {
+    renderAdSlide(customAdObj);
+  } else {
+    const safeIdx = ((Number(index) || 0) % adCatalog.length + adCatalog.length) % adCatalog.length;
+    currentAdIndex = safeIdx;
+    renderAdSlide(adCatalog[safeIdx]);
+  }
+
+  if (!isAdVisible) {
+    adTakeoverEl.style.transition = "none";
+    setAdDirectionClass(targetDir);
+    void adTakeoverEl.offsetWidth;
+    adTakeoverEl.style.transition = "";
+  } else {
+    setAdDirectionClass(targetDir);
+  }
+
+  adTakeoverEl.classList.add("active");
+  adTakeoverEl.setAttribute("aria-hidden", "false");
+  isAdVisible = true;
+};
+
+window.hideAd = function (direction = currentAdDirection) {
+  if (direction) {
+    setAdDirectionClass(direction);
+  }
+  adTakeoverEl.classList.remove("active");
+  adTakeoverEl.setAttribute("aria-hidden", "true");
+  isAdVisible = false;
+};
+
+window.nextAd = function (direction = currentAdDirection) {
+  const nextIdx = (currentAdIndex + 1) % adCatalog.length;
+  window.triggerAd(nextIdx, direction);
+};
+
+// Pre-render first slide off-screen so initial wipe is instantaneous
+renderAdSlide(adCatalog[0]);
+
+/* ================= CLOCK STATE ================= */
+let clockBase = 900;
+let startTime = Date.now();
+let running = false;
+
+/* ================= FORMAT CLOCK ================= */
+function formatClock(sec) {
+  sec = Math.max(0, sec);
+  let m = Math.floor(sec / 60);
+  let s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/* ================= CLOCK LOOP ================= */
+function tick() {
+  if (!running) {
+    requestAnimationFrame(tick);
+    return;
+  }
+
+  const elapsed = (Date.now() - startTime) / 1000;
+  const display = Math.max(0, clockBase - elapsed);
+
+  document.getElementById("clock").textContent = formatClock(display);
+
+  requestAnimationFrame(tick);
+}
+
+/* ================= FIREBASE LISTENER ================= */
+onValue(sbRef, (snap) => {
+  const s = snap.val();
+  if (!s) return;
+
+  /* ================= LOGOS ================= */
+  document.getElementById("homeLogo").src = s.homeLogo || DEFAULT_HOME_CREST;
+  document.getElementById("awayLogo").src = s.awayLogo || DEFAULT_AWAY_CREST;
+
+  if (s.sponsorLogo) {
+    document.getElementById("sponsorLogo").src = s.sponsorLogo;
+  }
+
+  /* ================= TEAM NAMES ================= */
+  document.getElementById("homeName").textContent = s.home ?? "SENIORS";
+  document.getElementById("awayName").textContent = s.away ?? "FACULTY";
+
+  /* ================= SCORE (supports old + new) ================= */
+  const scoreHome = s.score?.home ?? s.scoreA ?? 0;
+  const scoreAway = s.score?.away ?? s.scoreB ?? 0;
+
+  document.getElementById("homeScore").textContent = scoreHome;
+  document.getElementById("awayScore").textContent = scoreAway;
+
+  /* ================= FOULS ================= */
+  const foulHome = s.fouls?.home ?? s.foulsA ?? 0;
+  const foulAway = s.fouls?.away ?? s.foulsB ?? 0;
+
+  document.getElementById("homeFoulCount").textContent = `${foulHome} Fouls`;
+  document.getElementById("awayFoulCount").textContent = `${foulAway} Fouls`;
+
+  /* ================= TIMEOUTS ================= */
+  const toHome = s.timeouts?.home ?? s.timeoutsA ?? 5;
+  const toAway = s.timeouts?.away ?? s.timeoutsB ?? 5;
+
+  ["home", "away"].forEach((team) => {
+    const val = team === "home" ? toHome : toAway;
+
+    for (let i = 1; i <= 5; i++) {
+      const el = document.getElementById(`${team}Timeout${i}`);
+      el.classList.toggle("used", i > val);
+    }
+  });
+
+  /* ================= COLORS ================= */
+  document.getElementById("homePart").style.background =
+    s.homeColor || "#e87623";
+
+  document.getElementById("awayPart").style.background =
+    s.awayColor || "#09315e";
+
+  /* ================= QUARTER ================= */
+  const rawQuarter =
+    s.quarter ??
+    s.period ??
+    s.q ??
+    1;
+
+  const q =
+    typeof rawQuarter === "string"
+      ? rawQuarter.toUpperCase()
+      : rawQuarter;
+
+  document.getElementById("quarter").textContent =
+    q === 1 || q === "Q1" ? "1st" :
+    q === 2 || q === "Q2" ? "2nd" :
+    q === 3 || q === "Q3" ? "3rd" :
+    q === 4 || q === "Q4" ? "4th" : "OT";
+
+  /* ================= CLOCK SYNC (FIXED) ================= */
+  if (s.clock !== undefined) {
+
+    // running state
+    running = !!s.clockRunning;
+
+    // string clock (MM:SS) support
+    if (typeof s.clock === "string") {
+      document.getElementById("clock").textContent = s.clock;
+    }
+
+    // numeric clock (seconds) support
+    if (typeof s.clock === "number") {
+      clockBase = s.clock;
+      startTime = Date.now();
+    }
+
+    // restart animation loop safely
+    tick();
+  }
+
+  /* ================= AD TAKEOVER SYNC ================= */
+  if (Array.isArray(s.ads) && s.ads.length > 0) {
+    adCatalog = s.ads;
+  } else {
+    adCatalog = [...DEFAULT_ADS];
+  }
+
+  const incomingDir = s.adDirection ? normalizeDirection(s.adDirection) : currentAdDirection;
+  const incomingIdx = typeof s.adIndex === "number" ? s.adIndex : currentAdIndex;
+
+  if (s.adActive === true) {
+    window.triggerAd(incomingIdx, incomingDir, s.customAd || null);
+  } else if (s.adActive === false && isAdVisible) {
+    window.hideAd(incomingDir);
+  }
+});
+
+/* start animation loop once */
+tick();
+</script>
+
+</body>
+</html>

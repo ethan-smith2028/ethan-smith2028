@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Basketball Control Panel</title>
+
+<style>
+:root {
+  --bg: #080b10;
+  --panel: #101622;
+  --panel-2: #161f30;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f3f6fb;
+  --muted: #8a97ad;
+  --green: #16a34a;
+  --green-hover: #15803d;
+  --red: #dc2626;
+  --red-hover: #b91c1c;
+  --amber: #f59e0b;
+  --blue: #2563eb;
+  --btn: #1e293b;
+  --btn-hover: #2c3b52;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  min-height: 100dvh;
+  background: var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--text);
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(22, 163, 74, 0.16);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.3);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+}
+
+.container {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 14px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+@media (max-width: 1024px) {
+  .container {
+    grid-template-columns: 1fr 1fr;
+  }
+  .game-panel {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .container {
+    grid-template-columns: 1fr;
+  }
+  .game-panel {
+    grid-column: auto;
+  }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--muted);
+}
+
+.team-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.team-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: #09315e;
+  flex-shrink: 0;
+}
+
+.display {
+  font-size: 56px;
+  font-weight: 900;
+  line-height: 1.05;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 0;
+}
+
+.clock-display {
+  font-family: "Oswald", "Arial Narrow", Impact, sans-serif;
+  font-size: 62px;
+  letter-spacing: 0.04em;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+button {
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: var(--btn);
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+button:hover {
+  background: var(--btn-hover);
+}
+
+button.green { background: var(--green); border-color: transparent; }
+button.green:hover { background: var(--green-hover); }
+
+button.red { background: var(--red); border-color: transparent; }
+button.red:hover { background: var(--red-hover); }
+
+button.amber { background: var(--amber); color: #090d16; border-color: transparent; }
+
+button.blue { background: var(--blue); border-color: transparent; }
+
+button.active-choice {
+  outline: 2px solid #38bdf8;
+  background: #1d4ed8;
+}
+
+.stat-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.timeout-pips {
+  display: flex;
+  gap: 6px;
+}
+
+.pip {
+  width: 22px;
+  height: 10px;
+  border-radius: 3px;
+  background: #f8fafc;
+  transition: opacity 0.15s ease;
+}
+
+.pip.used {
+  opacity: 0.2;
+}
+
+input, select, textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 16px; /* Prevents iOS Safari zoom on focus */
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: inherit;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid #38bdf8;
+  outline-offset: -1px;
+}
+
+.input-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .input-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-group label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-row input[type="color"] {
+  width: 54px;
+  min-height: 44px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+/* Ad Takeover Section */
+.ad-section {
+  grid-column: 1 / -1;
+}
+
+.ad-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 0.9fr;
+  gap: 14px;
+}
+
+@media (max-width: 1100px) {
+  .ad-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ad-card-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ad-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-height: 62px;
+  padding: 10px 12px;
+  text-transform: none;
+}
+
+.ad-preset-btn small {
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.ad-preset-btn.selected {
+  border-color: #38bdf8;
+  background: rgba(37, 99, 235, 0.25);
+  box-shadow: inset 0 0 0 1px #38bdf8;
+}
+
+.swipe-pad {
+  min-height: 120px;
+  border-radius: 10px;
+  border: 2px dashed rgba(148, 163, 184, 0.35);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.015),
+    rgba(255, 255, 255, 0.015) 10px,
+    rgba(255, 255, 255, 0.035) 10px,
+    rgba(255, 255, 255, 0.035) 20px
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px;
+  gap: 4px;
+  touch-action: none;
+  user-select: none;
+}
+
+.swipe-pad strong {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.swipe-pad span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.status-banner {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.status-banner .on-air {
+  color: #f87171;
+}
+
+.status-banner .clear-air {
+  color: #4ade80;
+}
+
+.bottom {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .bottom {
+    grid-template-columns: 1fr;
+  }
+}
+
+textarea {
+  min-height: 170px;
+  background: #090d14;
+  color: #4ade80;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.45;
+  resize: vertical;
+}
+</style>
+</head>
+
+<body>
+
+<header class="app-header">
+  <div class="app-title">
+    <span>College Basketball Scoreboard Controller</span>
+  </div>
+  <div class="live-pill" id="connStatus">
+    <span class="live-dot"></span>
+    <span>Firebase Synced</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ================= TEAM A (AWAY) ================= -->
+  <div class="panel">
+    <div class="team-heading">
+      <span class="team-swatch" id="swatchA"></span>
+      <h2 id="teamA_label">AWAY</h2>
+    </div>
+
+    <div class="display" id="scoreA">0</div>
+
+    <div class="row">
+      <button onclick="score('A', 1)">+1</button>
+      <button onclick="score('A', 2)">+2</button>
+      <button onclick="score('A', 3)">+3</button>
+    </div>
+
+    <div class="row">
+      <button class="red" onclick="score('A', -1)">-1 PTS</button>
+    </div>
+
+    <div class="stat-bar">
+      <span>Fouls: <strong id="foulsA">0</strong></span>
+      <div class="row" style="flex:0 0 auto;">
+        <button onclick="foul('A', 1)" style="min-height:40px; padding:6px 12px;">+ Foul</button>
+        <button onclick="foul('A', -1)" style="min-height:40px; padding:6px 10px;">-1</button>
+        <button onclick="resetFouls('A')" style="min-height:40px; padding:6px 10px;">Clr</button>
+      </div>
+    </div>
+
+    <div class="stat-bar">
+      <span>Timeouts: <strong id="timeoutsA_text">5</strong></span>
+      <div class="timeout-pips" id="pipsA"></div>
+    </div>
+
+    <div class="row">
+      <button class="amber" onclick="timeout('A', -1)">Use Timeout (-1)</button>
+      <button onclick="timeout('A', 1)">+1 TO</button>
+      <button onclick="resetTimeouts('A')">Reset (5)</button>
+    </div>
+  </div>
+
+  <!-- ================= GAME CLOCK & PERIOD ================= -->
+  <div class="panel game-panel">
+    <h2>Game Clock</h2>
+
+    <div class="display clock-display" id="clock">15:00</div>
+
+    <div class="row">
+      <input id="clockInput" value="15:00" placeholder="MM:SS" inputmode="numeric">
+      <button onclick="resetClock()" style="flex:0 0 auto;">Set Clock</button>
+    </div>
+
+    <div class="row">
+      <button class="green" id="startBtn" onclick="startClock()">Start</button>
+      <button class="red" id="stopBtn" onclick="stopClock()">Stop</button>
+      <button onclick="resetClock()">Reset</button>
+    </div>
+
+    <h2 id="period" style="margin-top:4px;">Period: Q1</h2>
+
+    <div class="row">
+      <button id="p_Q1" onclick="setPeriod('Q1')">1st / Q1</button>
+      <button id="p_Q2" onclick="setPeriod('Q2')">2nd / Q2</button>
+      <button id="p_Q3" onclick="setPeriod('Q3')">3rd / Q3</button>
+      <button id="p_Q4" onclick="setPeriod('Q4')">4th / Q4</button>
+      <button id="p_OT" onclick="setPeriod('OT')">OT</button>
+    </div>
+  </div>
+
+  <!-- ================= TEAM B (HOME) ================= -->
+  <div class="panel">
+    <div class="team-heading">
+      <span class="team-swatch" id="swatchB"></span>
+      <h2 id="teamB_label">HOME</h2>
+    </div>
+
+    <div class="display" id="scoreB">0</div>
+
+    <div class="row">
+      <button onclick="score('B', 1)">+1</button>
+      <button onclick="score('B', 2)">+2</button>
+      <button onclick="score('B', 3)">+3</button>
+    </div>
+
+    <div class="row">
+      <button class="red" onclick="score('B', -1)">-1 PTS</button>
+    </div>
+
+    <div class="stat-bar">
+      <span>Fouls: <strong id="foulsB">0</strong></span>
+      <div class="row" style="flex:0 0 auto;">
+        <button onclick="foul('B', 1)" style="min-height:40px; padding:6px 12px;">+ Foul</button>
+        <button onclick="foul('B', -1)" style="min-height:40px; padding:6px 10px;">-1</button>
+        <button onclick="resetFouls('B')" style="min-height:40px; padding:6px 10px;">Clr</button>
+      </div>
+    </div>
+
+    <div class="stat-bar">
+      <span>Timeouts: <strong id="timeoutsB_text">5</strong></span>
+      <div class="timeout-pips" id="pipsB"></div>
+    </div>
+
+    <div class="row">
+      <button class="amber" onclick="timeout('B', -1)">Use Timeout (-1)</button>
+      <button onclick="timeout('B', 1)">+1 TO</button>
+      <button onclick="resetTimeouts('B')">Reset (5)</button>
+    </div>
+  </div>
+
+  <!-- ================= SPONSOR AD TAKEOVER ================= -->
+  <div class="panel ad-section">
+    <h2>Full-Scorebug Ad Takeover & Swipe Controls</h2>
+
+    <div class="status-banner">
+      <div>
+        Takeover Status:
+        <span id="adStatusBadge" class="clear-air">SCOREBUG CLEAR</span>
+      </div>
+      <div id="adActiveSummary" style="color:var(--muted); font-size:12px;">
+        Selected: #1 The Wheel · Dir: LEFT
+      </div>
+    </div>
+
+    <div class="ad-grid">
+      <!-- Preset Sponsors & Trigger Buttons -->
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="ad-card-list" id="adPresetList">
+          <button type="button" class="ad-preset-btn selected" data-ad-index="0" onclick="selectAdPreset(0)">
+            <strong>1. The Wheel</strong>
+            <small>Wheeling, WV • 808 National Rd</small>
+          </button>
+          <button type="button" class="ad-preset-btn" data-ad-index="1" onclick="selectAdPreset(1)">
+            <strong>2. The Home Depot</strong>
+            <small>How Doers Get More Done</small>
+          </button>
+          <button type="button" class="ad-preset-btn" data-ad-index="2" onclick="selectAdPreset(2)">
+            <strong>3. Highlands Sports Complex</strong>
+            <small>Triadelphia, WV • Courts, Turf &amp; Play</small>
+          </button>
+          <button type="button" class="ad-preset-btn" data-ad-index="3" onclick="selectAdPreset(3)">
+            <strong>4. Adidas</strong>
+            <small>Impossible Is Nothing</small>
+          </button>
+        </div>
+
+        <div class="row">
+          <button class="blue" onclick="triggerAdTakeover()">Swipe Ad In</button>
+          <button class="red" onclick="clearAdTakeover()">Swipe Ad Out</button>
+          <button onclick="cycleAdTakeover()">Next Ad</button>
+        </div>
+      </div>
+
+      <!-- Custom Ad Override -->
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div class="input-grid">
+          <div class="field-group">
+            <label for="adKickerInput">Kicker Tag</label>
+            <input id="adKickerInput" placeholder="e.g. Sponsored Timeout">
+          </div>
+          <div class="field-group">
+            <label for="adAccentInput">Accent Color</label>
+            <div class="color-row">
+              <input type="color" id="adAccentInput" value="#38bdf8">
+              <input id="adTitleInput" placeholder="Custom Headline">
+            </div>
+          </div>
+        </div>
+        <div class="input-grid">
+          <div class="field-group">
+            <label for="adTaglineInput">Tagline / Subtitle</label>
+            <input id="adTaglineInput" placeholder="Short sponsor message">
+          </div>
+          <div class="field-group">
+            <label for="adImageInput">Full Banner Image URL (Optional)</label>
+            <input id="adImageInput" placeholder="https://... (overrides text card)">
+          </div>
+        </div>
+        <div class="row">
+          <button class="green" onclick="applyCustomAd(true)">Push Custom Ad Live</button>
+          <button onclick="clearCustomAd()">Use Preset Sponsor</button>
+        </div>
+      </div>
+
+      <!-- iPad Touch Swipe Pad + Direction Selector -->
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div class="field-group">
+          <label for="adDirectionSelect">Swipe Wipe Direction</label>
+          <select id="adDirectionSelect" onchange="setAdDirection(this.value)">
+            <option value="left">From Left (←)</option>
+            <option value="right">From Right (→)</option>
+            <option value="top">From Top (↑)</option>
+            <option value="bottom">From Bottom (↓)</option>
+          </select>
+        </div>
+
+        <div class="swipe-pad" id="swipePad">
+          <strong>iPad Touch Swipe Pad</strong>
+          <span>Swipe in any direction to show ad · Swipe again or tap button to dismiss</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BOTTOM: TEAMS, LOGOS & LIVE STATE ================= -->
+  <div class="bottom">
+    <div class="panel">
+      <h2>Teams, Colors & Broadcast Logos</h2>
+
+      <div class="input-grid">
+        <div class="field-group">
+          <label for="nameA">Away Team Name</label>
+          <input id="nameA" placeholder="AWAY">
+        </div>
+        <div class="field-group">
+          <label for="nameB">Home Team Name</label>
+          <input id="nameB" placeholder="HOME">
+        </div>
+      </div>
+
+      <div class="input-grid">
+        <div class="field-group">
+          <label for="colorA">Away Primary Color</label>
+          <div class="color-row">
+            <input type="color" id="colorA" value="#09315e">
+            <input id="logoA" placeholder="Away Logo URL (optional)">
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="colorB">Home Primary Color</label>
+          <div class="color-row">
+            <input type="color" id="colorB" value="#ea7511">
+            <input id="logoB" placeholder="Home Logo URL (optional)">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="sponsorLogoInput">Top Scorebug Sponsor Logo URL (Optional)</label>
+        <input id="sponsorLogoInput" placeholder="Leave blank for default white vector sponsor mark">
+      </div>
+
+      <div class="row">
+        <button class="green" onclick="applyTeams()">Apply to Scorebug</button>
+        <button onclick="forceSyncNow()">Force Sync</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Live Output</h2>
+      <textarea id="live" readonly></textarea>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getDatabase, ref, update, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+/* ================= FIREBASE ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyDZjXZtfqEscgVBYOYDZS-vRwxBuXuVsbQ",
+  authDomain: "email-list-83dfb.firebaseapp.com",
+  databaseURL: "https://email-list-83dfb-default-rtdb.firebaseio.com",
+  projectId: "email-list-83dfb",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const sbRef = ref(db, "basketball");
+
+const PRESET_NAMES = [
+  "The Wheel",
+  "The Home Depot",
+  "Highlands Sports Complex",
+  "Adidas"
+];
+
+/* ================= DOM CACHE ================= */
+const scoreAEl = document.getElementById("scoreA");
+const scoreBEl = document.getElementById("scoreB");
+const foulsAEl = document.getElementById("foulsA");
+const foulsBEl = document.getElementById("foulsB");
+const timeoutsATextEl = document.getElementById("timeoutsA_text");
+const timeoutsBTextEl = document.getElementById("timeoutsB_text");
+const pipsAEl = document.getElementById("pipsA");
+const pipsBEl = document.getElementById("pipsB");
+const clockEl = document.getElementById("clock");
+const periodEl = document.getElementById("period");
+const liveEl = document.getElementById("live");
+const teamALabelEl = document.getElementById("teamA_label");
+const teamBLabelEl = document.getElementById("teamB_label");
+const swatchAEl = document.getElementById("swatchA");
+const swatchBEl = document.getElementById("swatchB");
+const adStatusBadgeEl = document.getElementById("adStatusBadge");
+const adActiveSummaryEl = document.getElementById("adActiveSummary");
+const adDirectionSelectEl = document.getElementById("adDirectionSelect");
+
+const nameAInput = document.getElementById("nameA");
+const nameBInput = document.getElementById("nameB");
+const colorAInput = document.getElementById("colorA");
+const colorBInput = document.getElementById("colorB");
+const logoAInput = document.getElementById("logoA");
+const logoBInput = document.getElementById("logoB");
+const sponsorLogoInput = document.getElementById("sponsorLogoInput");
+
+/* ================= STATE ================= */
+let state = {
+  away: "AWAY",
+  home: "HOME",
+  awayColor: "#09315e",
+  homeColor: "#ea7511",
+  awayLogo: "",
+  homeLogo: "",
+  sponsorLogo: "",
+  scoreA: 0,
+  scoreB: 0,
+  foulsA: 0,
+  foulsB: 0,
+  timeoutsA: 5,
+  timeoutsB: 5,
+  clock: "15:00",
+  period: "Q1",
+  running: false,
+  clockRunning: false,
+  adActive: false,
+  adIndex: 0,
+  adDirection: "left",
+  customAd: null
+};
+
+let clockInt = null;
+let hasHydratedInputs = false;
+
+function buildTimeoutPips() {
+  [pipsAEl, pipsBEl].forEach((container) => {
+    container.innerHTML = "";
+    for (let i = 0; i < 5; i++) {
+      const pip = document.createElement("div");
+      pip.className = "pip";
+      container.appendChild(pip);
+    }
+  });
+}
+
+function updateTimeoutPips(container, count) {
+  const pips = container.querySelectorAll(".pip");
+  pips.forEach((pip, idx) => {
+    pip.classList.toggle("used", idx >= count);
+  });
+}
+
+function getPayload() {
+  return {
+    away: state.away,
+    home: state.home,
+    awayColor: state.awayColor,
+    homeColor: state.homeColor,
+    awayLogo: state.awayLogo || "",
+    homeLogo: state.homeLogo || "",
+    sponsorLogo: state.sponsorLogo || "",
+    scoreA: state.scoreA,
+    scoreB: state.scoreB,
+    score: {
+      away: state.scoreA,
+      home: state.scoreB
+    },
+    foulsA: state.foulsA,
+    foulsB: state.foulsB,
+    fouls: {
+      away: state.foulsA,
+      home: state.foulsB
+    },
+    timeoutsA: state.timeoutsA,
+    timeoutsB: state.timeoutsB,
+    timeouts: {
+      away: state.timeoutsA,
+      home: state.timeoutsB
+    },
+    clock: state.clock,
+    period: state.period,
+    quarter: state.period,
+    running: state.running,
+    clockRunning: state.running,
+    adActive: state.adActive,
+    adIndex: state.adIndex,
+    adDirection: state.adDirection,
+    customAd: state.customAd
+  };
+}
+
+function sync() {
+  update(sbRef, getPayload()).catch((err) => {
+    console.error("Firebase sync error:", err);
+  });
+  render();
+}
+
+window.forceSyncNow = () => {
+  sync();
+};
+
+/* ================= SCORE, FOULS & TIMEOUTS ================= */
+window.score = (team, delta) => {
+  if (team === "A") state.scoreA = Math.max(0, state.scoreA + delta);
+  else state.scoreB = Math.max(0, state.scoreB + delta);
+  sync();
+};
+
+window.foul = (team, delta = 1) => {
+  if (team === "A") state.foulsA = Math.max(0, state.foulsA + delta);
+  else state.foulsB = Math.max(0, state.foulsB + delta);
+  sync();
+};
+
+window.resetFouls = (team) => {
+  if (team === "A") state.foulsA = 0;
+  else state.foulsB = 0;
+  sync();
+};
+
+window.timeout = (team, delta = -1) => {
+  if (team === "A") state.timeoutsA = Math.max(0, Math.min(5, state.timeoutsA + delta));
+  else state.timeoutsB = Math.max(0, Math.min(5, state.timeoutsB + delta));
+  sync();
+};
+
+window.resetTimeouts = (team) => {
+  if (team === "A") state.timeoutsA = 5;
+  else state.timeoutsB = 5;
+  sync();
+};
+
+/* ================= CLOCK & PERIOD ================= */
+function runClockInterval() {
+  if (clockInt) clearInterval(clockInt);
+  clockInt = setInterval(() => {
+    const parts = String(state.clock || "15:00").split(":").map(Number);
+    let m = Number.isFinite(parts[0]) ? parts[0] : 15;
+    let s = Number.isFinite(parts[1]) ? parts[1] : 0;
+
+    if (m <= 0 && s <= 0) {
+      state.running = false;
+      clearInterval(clockInt);
+      sync();
+      return;
+    }
+
+    if (s === 0) {
+      m--;
+      s = 59;
+    } else {
+      s--;
+    }
+
+    state.clock = `${m}:${String(s).padStart(2, "0")}`;
+    sync();
+  }, 1000);
+}
+
+window.startClock = () => {
+  state.running = true;
+  runClockInterval();
+  sync();
+};
+
+window.stopClock = () => {
+  if (clockInt) clearInterval(clockInt);
+  state.running = false;
+  sync();
+};
+
+window.resetClock = () => {
+  if (clockInt) clearInterval(clockInt);
+  state.running = false;
+  const raw = document.getElementById("clockInput").value.trim() || "15:00";
+  state.clock = raw;
+  sync();
+};
+
+window.setPeriod = (p) => {
+  state.period = p;
+  sync();
+};
+
+/* ================= TEAMS & LOGOS ================= */
+window.applyTeams = () => {
+  state.away = (nameAInput.value || "AWAY").trim().toUpperCase();
+  state.home = (nameBInput.value || "HOME").trim().toUpperCase();
+  state.awayColor = colorAInput.value || "#09315e";
+  state.homeColor = colorBInput.value || "#ea7511";
+  state.awayLogo = logoAInput.value.trim();
+  state.homeLogo = logoBInput.value.trim();
+  state.sponsorLogo = sponsorLogoInput.value.trim();
+  sync();
+};
+
+/* ================= SPONSOR AD TAKEOVER ================= */
+window.selectAdPreset = (idx) => {
+  state.adIndex = idx;
+  state.customAd = null;
+  sync();
+};
+
+window.setAdDirection = (dir) => {
+  state.adDirection = dir || "left";
+  sync();
+};
+
+window.triggerAdTakeover = (idx = null, dir = null) => {
+  if (typeof idx === "number") state.adIndex = idx;
+  if (typeof dir === "string") {
+    state.adDirection = dir;
+    adDirectionSelectEl.value = dir;
+  }
+  state.adActive = true;
+  sync();
+};
+
+window.clearAdTakeover = (dir = null) => {
+  if (typeof dir === "string") {
+    state.adDirection = dir;
+    adDirectionSelectEl.value = dir;
+  }
+  state.adActive = false;
+  sync();
+};
+
+window.cycleAdTakeover = () => {
+  state.adIndex = (state.adIndex + 1) % PRESET_NAMES.length;
+  state.customAd = null;
+  state.adActive = true;
+  sync();
+};
+
+window.applyCustomAd = (goLive = true) => {
+  const title = document.getElementById("adTitleInput").value.trim();
+  const kicker = document.getElementById("adKickerInput").value.trim();
+  const tagline = document.getElementById("adTaglineInput").value.trim();
+  const imageUrl = document.getElementById("adImageInput").value.trim();
+  const accent = document.getElementById("adAccentInput").value || "#38bdf8";
+
+  if (!title && !tagline && !imageUrl) return;
+
+  state.customAd = {
+    kicker: kicker || "Featured Sponsor",
+    title: title || "Official Partner",
+    tagline: tagline || "",
+    imageUrl: imageUrl || "",
+    accent,
+    cta: "On Air"
+  };
+  if (goLive) state.adActive = true;
+  sync();
+};
+
+window.clearCustomAd = () => {
+  state.customAd = null;
+  sync();
+};
+
+/* ================= IPAD TOUCH SWIPE PAD ================= */
+(function initSwipePad() {
+  const pad = document.getElementById("swipePad");
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+
+  pad.addEventListener("pointerdown", (e) => {
+    tracking = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    pad.setPointerCapture(e.pointerId);
+  });
+
+  pad.addEventListener("pointerup", (e) => {
+    if (!tracking) return;
+    tracking = false;
+
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+
+    if (Math.max(absX, absY) < 28) return;
+
+    let dir = "left";
+    if (absX >= absY) {
+      dir = dx < 0 ? "left" : "right";
+    } else {
+      dir = dy < 0 ? "top" : "bottom";
+    }
+
+    state.adDirection = dir;
+    adDirectionSelectEl.value = dir;
+    state.adActive = !state.adActive;
+    sync();
+  });
+})();
+
+/* ================= RENDER ================= */
+function render() {
+  teamALabelEl.textContent = state.away || "AWAY";
+  teamBLabelEl.textContent = state.home || "HOME";
+  swatchAEl.style.background = state.awayColor || "#09315e";
+  swatchBEl.style.background = state.homeColor || "#ea7511";
+
+  scoreAEl.textContent = state.scoreA;
+  scoreBEl.textContent = state.scoreB;
+
+  foulsAEl.textContent = state.foulsA;
+  foulsBEl.textContent = state.foulsB;
+
+  timeoutsATextEl.textContent = state.timeoutsA;
+  timeoutsBTextEl.textContent = state.timeoutsB;
+  updateTimeoutPips(pipsAEl, state.timeoutsA);
+  updateTimeoutPips(pipsBEl, state.timeoutsB);
+
+  clockEl.textContent = state.clock;
+  periodEl.textContent = `Period: ${state.period}`;
+
+  ["Q1", "Q2", "Q3", "Q4", "OT"].forEach((p) => {
+    const btn = document.getElementById(`p_${p}`);
+    if (btn) btn.classList.toggle("active-choice", state.period === p);
+  });
+
+  document.querySelectorAll(".ad-preset-btn").forEach((btn) => {
+    const idx = Number(btn.dataset.adIndex);
+    btn.classList.toggle("selected", !state.customAd && state.adIndex === idx);
+  });
+
+  adDirectionSelectEl.value = state.adDirection || "left";
+
+  if (state.adActive) {
+    adStatusBadgeEl.textContent = "AD COVERING SCOREBUG";
+    adStatusBadgeEl.className = "on-air";
+  } else {
+    adStatusBadgeEl.textContent = "SCOREBUG CLEAR";
+    adStatusBadgeEl.className = "clear-air";
+  }
+
+  const activeAdLabel = state.customAd
+    ? `Custom: ${state.customAd.title}`
+    : `#${state.adIndex + 1} ${PRESET_NAMES[state.adIndex] || "Sponsor"}`;
+  adActiveSummaryEl.textContent = `${activeAdLabel} · Dir: ${String(state.adDirection).toUpperCase()}`;
+
+  liveEl.value = [
+    `AWAY (${state.away}): ${state.scoreA} PTS | ${state.foulsA} Fouls | ${state.timeoutsA} TO`,
+    `HOME (${state.home}): ${state.scoreB} PTS | ${state.foulsB} Fouls | ${state.timeoutsB} TO`,
+    `CLOCK: ${state.clock} (${state.running ? "RUNNING" : "STOPPED"}) | PERIOD: ${state.period}`,
+    `AD TAKEOVER: ${state.adActive ? "ACTIVE" : "HIDDEN"} | ${activeAdLabel} (${state.adDirection})`
+  ].join("\n");
+}
+
+/* ================= FIREBASE LISTENER ================= */
+onValue(sbRef, (snap) => {
+  const data = snap.val();
+  if (!data) return;
+
+  const nextScoreA = data.score?.away ?? data.scoreA ?? state.scoreA;
+  const nextScoreB = data.score?.home ?? data.scoreB ?? state.scoreB;
+  const nextFoulsA = data.fouls?.away ?? data.foulsA ?? state.foulsA;
+  const nextFoulsB = data.fouls?.home ?? data.foulsB ?? state.foulsB;
+  const nextTimeoutsA = data.timeouts?.away ?? data.timeoutsA ?? state.timeoutsA;
+  const nextTimeoutsB = data.timeouts?.home ?? data.timeoutsB ?? state.timeoutsB;
+  const nextRunning = Boolean(data.running ?? data.clockRunning ?? state.running);
+
+  state = {
+    ...state,
+    away: data.away ?? state.away,
+    home: data.home ?? state.home,
+    awayColor: data.awayColor ?? state.awayColor,
+    homeColor: data.homeColor ?? state.homeColor,
+    awayLogo: data.awayLogo ?? state.awayLogo,
+    homeLogo: data.homeLogo ?? state.homeLogo,
+    sponsorLogo: data.sponsorLogo ?? state.sponsorLogo,
+    scoreA: nextScoreA,
+    scoreB: nextScoreB,
+    foulsA: nextFoulsA,
+    foulsB: nextFoulsB,
+    timeoutsA: nextTimeoutsA,
+    timeoutsB: nextTimeoutsB,
+    clock: data.clock ?? state.clock,
+    period: data.quarter ?? data.period ?? state.period,
+    running: nextRunning,
+    clockRunning: nextRunning,
+    adActive: typeof data.adActive === "boolean" ? data.adActive : state.adActive,
+    adIndex: typeof data.adIndex === "number" ? data.adIndex : state.adIndex,
+    adDirection: data.adDirection ?? state.adDirection,
+    customAd: data.customAd !== undefined ? data.customAd : state.customAd
+  };
+
+  if (!hasHydratedInputs) {
+    nameAInput.value = state.away;
+    nameBInput.value = state.home;
+    colorAInput.value = state.awayColor;
+    colorBInput.value = state.homeColor;
+    logoAInput.value = state.awayLogo;
+    logoBInput.value = state.homeLogo;
+    sponsorLogoInput.value = state.sponsorLogo;
+    hasHydratedInputs = true;
+  }
+
+  if (state.running && !clockInt) {
+    runClockInterval();
+  } else if (!state.running && clockInt) {
+    clearInterval(clockInt);
+    clockInt = null;
+  }
+
+  render();
+});
+
+buildTimeoutPips();
+render();
+</script>
+
+</body>
+</html>

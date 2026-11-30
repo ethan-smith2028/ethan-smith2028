@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Commercial Break Score Bug</title>
+
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 1920px;
+  height: 1080px;
+  background: transparent;
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  overflow: hidden;
+}
+
+/* FLOATING BUG */
+#scoreBug {
+  position: absolute;
+  bottom: 60px;
+  left: 60px;
+  width: 660px;
+  height: 420px;
+  background: #ea7511;
+  border: 2px solid #d86f20;
+  border-radius: 8px;
+  box-shadow: 0 12px 36px rgba(0,0,0,0.65);
+  color: #fff;
+  animation: bugIn 0.4s ease-out forwards;
+  display: flex;
+  flex-direction: column;
+}
+
+/* SLIDE + FADE */
+@keyframes bugIn {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* HEADER */
+#header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid rgba(255,255,255,0.18);
+}
+
+#header span {
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+#header img {
+  height: 40px;
+}
+
+/* TEAMS */
+.teamRow {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 28px;
+}
+
+.teamLeft {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.teamLeft img {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+
+/* TEXT SCALE */
+.teamName {
+  font-size: 36px;
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.teamScore {
+  font-size: 88px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* DIVIDER */
+.divider {
+  height: 2px;
+  background: rgba(255,255,255,0.2);
+  margin: 0 24px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="scoreBug">
+
+  <!-- HEADER -->
+  <div id="header">
+    <span id="period">Q1</span>
+    <!-- <img src="images/gamecast.png"> -->
+  </div>
+
+  <!-- HOME -->
+  <div class="teamRow">
+    <div class="teamLeft">
+      <img id="homeLogo" src="https://static.vecteezy.com/system/resources/thumbnails/023/438/415/small/graduation-cap-vector-illustration-png.png">
+      <div id="homeName" class="teamName">HOME</div>
+    </div>
+    <div id="homeScore" class="teamScore">0</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- AWAY -->
+  <div class="teamRow">
+    <div class="teamLeft">
+      <img id="awayLogo"
+        src="https://img.favpng.com/25/16/18/whiteboard-stout-middle-school-clip-art-png-favpng-PpxWa9zu2nxF4bWZSmQzS5TtP.jpg">
+      <div id="awayName" class="teamName">AWAY</div>
+    </div>
+    <div id="awayScore" class="teamScore">0</div>
+  </div>
+
+</div>
+
+<!-- FIREBASE SYNC -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+/* FIREBASE CONFIG */
+const firebaseConfig = {
+  apiKey: "AIzaSyDZjXZtfqEscgVBYOYDZS-vRwxBuXuVsbQ",
+  authDomain: "email-list-83dfb.firebaseapp.com",
+  databaseURL: "https://email-list-83dfb-default-rtdb.firebaseio.com",
+  projectId: "email-list-83dfb",
+};
+
+/* INIT */
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+/* ⚠️ MUST MATCH CONTROL PANEL */
+const sbRef = ref(db, "basketball");
+
+/* FORMAT PERIOD */
+function formatPeriod(p) {
+  if (!p) return "Q1";
+  return p.toUpperCase();
+}
+
+/* LISTEN FOR UPDATES */
+onValue(sbRef, snap => {
+  const s = snap.val();
+  if (!s) return;
+
+  /* TEAM NAMES (control panel doesn't store these in state,
+     so they may stay default unless you add them later) */
+  homeName.textContent = s.home || "SENIORS";
+  awayName.textContent = s.away || "FACULTY";
+
+  /* SCORES (THIS is the important part) */
+  homeScore.textContent = s.scoreA ?? 0;
+  awayScore.textContent = s.scoreB ?? 0;
+
+  /* PERIOD */
+  period.textContent = formatPeriod(s.period);
+
+  /* LOGOS (only if you manually push them later) */
+  if (s.homeLogo) homeLogo.src = s.homeLogo;
+  if (s.awayLogo) awayLogo.src = s.awayLogo;
+});
+</script>
+
+</body>
+</html>

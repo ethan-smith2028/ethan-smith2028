@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fullscreen Clock</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: none;
+    }
+
+    .container {
+        text-align: center;
+        width: 100%;
+    }
+
+    .clock {
+        font-size: 18vw;
+        font-weight: 700;
+        color: white;
+        letter-spacing: 0.05em;
+        line-height: 1;
+    }
+
+    .label {
+        margin-top: 1vh;
+        font-size: 2vw;
+        color: #888;
+        letter-spacing: 0.3em;
+    }
+
+    .hint {
+        position: absolute;
+        bottom: 20px;
+        width: 100%;
+        text-align: center;
+        color: #555;
+        font-size: 14px;
+        transition: opacity 1s;
+    }
+
+    .hidden {
+        opacity: 0;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="label">LOCAL TIME</div>
+</div>
+
+<div class="hint" id="hint">
+    Click anywhere for fullscreen
+</div>
+
+<script>
+function updateClock() {
+    const now = new Date();
+
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+
+    document.getElementById('clock').textContent =
+        `${hours}:${minutes}:${seconds}`;
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+
+// Fullscreen on click
+document.body.addEventListener('click', async () => {
+    if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+    }
+
+    document.getElementById('hint').classList.add('hidden');
+});
+
+
+// Hide cursor after inactivity
+let cursorTimer;
+
+function hideCursor() {
+    document.body.style.cursor = 'none';
+}
+
+function showCursor() {
+    document.body.style.cursor = 'default';
+
+    clearTimeout(cursorTimer);
+    cursorTimer = setTimeout(hideCursor, 1500);
+}
+
+document.addEventListener('mousemove', showCursor);
+
+hideCursor();
+</script>
+
+</body>
+</html>
