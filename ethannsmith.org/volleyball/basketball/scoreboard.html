@@ -744,27 +744,43 @@ renderAdSlide(adCatalog[0]);
 let clockBase = 900;
 let startTime = Date.now();
 let running = false;
+let lastClockValue = null;
+let lastClockRunning = null;
+
+function parseClockToSeconds(val) {
+  if (typeof val === "number" && Number.isFinite(val)) {
+    return Math.max(0, val);
+  }
+  if (typeof val === "string") {
+    const parts = val.trim().split(":");
+    if (parts.length === 2) {
+      const mins = Number(parts[0]);
+      const secs = Number(parts[1]);
+      if (Number.isFinite(mins) && Number.isFinite(secs)) {
+        return Math.max(0, mins * 60 + secs);
+      }
+    }
+    const asNum = Number(val);
+    if (Number.isFinite(asNum)) return Math.max(0, asNum);
+  }
+  return null;
+}
 
 /* ================= FORMAT CLOCK ================= */
 function formatClock(sec) {
   sec = Math.max(0, sec);
-  let m = Math.floor(sec / 60);
-  let s = Math.floor(sec % 60);
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 /* ================= CLOCK LOOP ================= */
 function tick() {
-  if (!running) {
-    requestAnimationFrame(tick);
-    return;
+  if (running) {
+    const elapsed = (Date.now() - startTime) / 1000;
+    const remaining = Math.max(0, clockBase - elapsed);
+    document.getElementById("clock").textContent = formatClock(remaining);
   }
-
-  const elapsed = (Date.now() - startTime) / 1000;
-  const display = Math.max(0, clockBase - elapsed);
-
-  document.getElementById("clock").textContent = formatClock(display);
-
   requestAnimationFrame(tick);
 }
 
@@ -837,25 +853,37 @@ onValue(sbRef, (snap) => {
     q === 3 || q === "Q3" ? "3rd" :
     q === 4 || q === "Q4" ? "4th" : "OT";
 
-  /* ================= CLOCK SYNC (FIXED) ================= */
+  /* ================= CLOCK SYNC ================= */
   if (s.clock !== undefined) {
+    const nextRunning = Boolean(s.clockRunning);
+    const parsedSeconds = parseClockToSeconds(s.clock);
+    const clockChanged = s.clock !== lastClockValue;
+    const runningChanged = nextRunning !== lastClockRunning;
 
-    // running state
-    running = !!s.clockRunning;
+    if (parsedSeconds !== null && (clockChanged || runningChanged)) {
+      if (!clockChanged && runningChanged && running) {
+        const elapsed = (Date.now() - startTime) / 1000;
+        clockBase = Math.max(0, clockBase - elapsed);
+      } else {
+        clockBase = parsedSeconds;
+      }
 
-    // string clock (MM:SS) support
-    if (typeof s.clock === "string") {
-      document.getElementById("clock").textContent = s.clock;
+      const updatedAt = typeof s.clockUpdatedAt === "number" ? s.clockUpdatedAt : Date.now();
+      const transitSec = nextRunning ? Math.max(0, (Date.now() - updatedAt) / 1000) : 0;
+
+      startTime = Date.now() - transitSec * 1000;
+      running = nextRunning;
+
+      const initialDisplay = running
+        ? Math.max(0, clockBase - transitSec)
+        : clockBase;
+
+      document.getElementById("clock").textContent =
+        typeof s.clock === "string" && !running ? s.clock : formatClock(initialDisplay);
+
+      lastClockValue = s.clock;
+      lastClockRunning = nextRunning;
     }
-
-    // numeric clock (seconds) support
-    if (typeof s.clock === "number") {
-      clockBase = s.clock;
-      startTime = Date.now();
-    }
-
-    // restart animation loop safely
-    tick();
   }
 
   /* ================= AD TAKEOVER SYNC ================= */
